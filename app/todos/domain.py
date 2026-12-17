@@ -17,3 +17,7 @@ class TodoRepository(Protocol):
     """What the domain needs from storage, without saying how it is done."""
 
     def add(self, todo: TodoItem) -> None: ...
+
+    def list_all(self) -> list[TodoItem]:
+        """Return every todo, oldest first."""
+        ...

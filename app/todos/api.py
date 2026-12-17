@@ -1,5 +1,6 @@
 """API layer: translates between HTTP and the application layer."""
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -31,9 +32,24 @@ class CreateTodoResponse(BaseModel):
     id: UUID
 
 
+class TodoResponse(BaseModel):
+    id: UUID
+    name: str
+    created_at: datetime
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_todo(
     body: CreateTodoRequest, repository: TodoRepositoryDep
 ) -> CreateTodoResponse:
     todo_id = application.create_todo(name=body.name, repository=repository)
     return CreateTodoResponse(id=todo_id)
+
+
+@router.get("")
+def list_todos(repository: TodoRepositoryDep) -> list[TodoResponse]:
+    todos = application.list_todos(repository=repository)
+    return [
+        TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
+        for todo in todos
+    ]
