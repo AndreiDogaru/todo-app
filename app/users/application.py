@@ -13,6 +13,7 @@ from app.users.domain import (
     PasswordHasher,
     User,
     UserRepository,
+    split_refresh_token,
 )
 
 
@@ -53,6 +54,24 @@ class UserService:
         return Tokens(
             access_token=self._access_tokens.create(user.id),
             refresh_token=refresh_token,
+        )
+
+    def refresh(self, refresh_token: str) -> Tokens | None:
+        """Swap a refresh token for new tokens. Return None if it was already used."""
+        login_id, secret = split_refresh_token(refresh_token)
+        login = self._logins.get(login_id)
+        if login is None or login.has_expired():
+            raise InvalidTokenError
+        if not login.has_secret(secret):
+            # An old token is back, so someone may have stolen it. Cancel the login.
+            # Don't raise here: an error would undo the delete.
+            self._logins.delete(login)
+            return None
+        new_refresh_token = login.renew()
+        self._logins.update(login)
+        return Tokens(
+            access_token=self._access_tokens.create(login.user_id),
+            refresh_token=new_refresh_token,
         )
 
     def get_by_token(self, token: str) -> User:
