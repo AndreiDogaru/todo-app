@@ -10,7 +10,8 @@ from sqlmodel import SQLModel
 from app.database import connect
 
 # Import every module that defines tables, so autogenerate can see them.
-from app.todos import infrastructure  # noqa: F401  # pyright: ignore[reportUnusedImport]
+from app.todos import infrastructure as todos  # noqa: F401  # pyright: ignore[reportUnusedImport]
+from app.users import infrastructure as users  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)

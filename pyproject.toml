@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi[standard]>=0.168.2",
+    "pwdlib[argon2]>=0.4.2",
     "sqlmodel>=0.0.51",
 ]
 
