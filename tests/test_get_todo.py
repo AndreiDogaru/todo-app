@@ -16,7 +16,7 @@ def test_returns_the_requested_todo(
 
     assert response.status_code == 200
     todo = response.json()
-    assert todo.keys() == {"id", "name", "created_at"}
+    assert todo.keys() == {"id", "name", "done", "created_at"}
     assert todo["id"] == todo_id
     assert todo["name"] == "Learn FastAPI"
     stored = repository.items[UUID(todo_id)]

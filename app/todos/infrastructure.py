@@ -24,6 +24,8 @@ class InMemoryTodoRepository:
     def delete(self, todo: TodoItem) -> None:
         del self.items[todo.id]
 
-    def list_all(self) -> list[TodoItem]:
+    def list_all(self, done: bool | None = None) -> list[TodoItem]:
         # Dicts keep insertion order, so this is already oldest first.
-        return list(self.items.values())
+        return [
+            todo for todo in self.items.values() if done is None or todo.done == done
+        ]
