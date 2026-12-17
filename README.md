@@ -11,7 +11,7 @@ uv sync
 uv run fastapi dev
 ```
 
-Then open http://127.0.0.1:8000/docs to see and try the routes. Todos are kept in memory, so they disappear when the app restarts.
+Then open http://127.0.0.1:8000/docs to see and try the routes. Todos are saved in `todos.db`, a SQLite file created on first start. Delete it to start over.
 
 ## Check it
 
