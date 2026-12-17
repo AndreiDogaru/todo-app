@@ -63,6 +63,17 @@ def list_todos(repository: TodoRepositoryDep) -> list[TodoResponse]:
     ]
 
 
+@router.get("/{todo_id}")
+def get_todo(todo_id: UUID, repository: TodoRepositoryDep) -> TodoResponse:
+    try:
+        todo = application.get_todo(todo_id=todo_id, repository=repository)
+    except TodoNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found"
+        ) from error
+    return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
+
+
 @router.patch("/{todo_id}")
 def update_todo(
     todo_id: UUID, body: UpdateTodoRequest, repository: TodoRepositoryDep
