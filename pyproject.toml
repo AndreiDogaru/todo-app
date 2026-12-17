@@ -10,6 +10,7 @@ dependencies = [
 dev = [
     "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "ruff>=0.17.7",
 ]
 
 [tool.fastapi]
@@ -24,3 +25,7 @@ include = ["app", "tests"]
 venvPath = "."
 venv = ".venv"
 typeCheckingMode = "strict"
+
+[tool.ruff.lint]
+# Ruff's defaults, plus import order, modern syntax, likely bugs and FastAPI rules.
+extend-select = ["I", "UP", "B", "FAST"]

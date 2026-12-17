@@ -24,9 +24,13 @@ Todos are kept in memory, so they disappear when the app restarts.
 ## Check it
 
 ```bash
-uv run pytest
+uv run ruff check
+uv run ruff format
 uv run pyright
+uv run pytest
 ```
+
+GitHub runs the same checks on every pull request and every push to `main`.
 
 ## Structure
 
