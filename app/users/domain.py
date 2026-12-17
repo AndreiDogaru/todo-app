@@ -17,6 +17,10 @@ class User:
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
+# How long a login lasts without being used.
+LOGIN_LIFETIME = timedelta(days=30)
+
+
 @dataclass(kw_only=True)
 class Login:
     """One place where a user is logged in, such as their phone or laptop."""
@@ -36,9 +40,32 @@ class Login:
         login = cls(
             user_id=user_id,
             secret_hash=hash_secret(secret),
-            expires_at=datetime.now(UTC) + timedelta(days=30),
+            expires_at=datetime.now(UTC) + LOGIN_LIFETIME,
         )
         return login, f"{login.id}.{secret}"
+
+    def renew(self) -> str:
+        """Return a new refresh token. The previous one stops working."""
+        secret = secrets.token_urlsafe(32)
+        self.secret_hash = hash_secret(secret)
+        self.expires_at = datetime.now(UTC) + LOGIN_LIFETIME
+        return f"{self.id}.{secret}"
+
+    def has_expired(self) -> bool:
+        return self.expires_at <= datetime.now(UTC)
+
+    def has_secret(self, secret: str) -> bool:
+        """Tell whether this is the current secret, and not an earlier or made-up one."""
+        return secrets.compare_digest(self.secret_hash, hash_secret(secret))
+
+
+def split_refresh_token(token: str) -> tuple[UUID, str]:
+    """Return the login id and the secret, or raise InvalidTokenError."""
+    login_id, _, secret = token.partition(".")
+    try:
+        return UUID(login_id), secret
+    except ValueError as error:
+        raise InvalidTokenError from error
 
 
 def hash_secret(secret: str) -> str:
@@ -55,7 +82,7 @@ class IncorrectCredentialsError(Exception):
 
 
 class InvalidTokenError(Exception):
-    """Raised when an access token is expired, forged or otherwise unusable."""
+    """Raised when a token is expired, forged or otherwise unusable."""
 
 
 class UserRepository(Protocol):
@@ -76,6 +103,14 @@ class LoginRepository(Protocol):
     """Where logins are kept."""
 
     def add(self, login: Login) -> None: ...
+
+    def get(self, login_id: UUID) -> Login | None:
+        """Return the login with this id, or None if there is none."""
+        ...
+
+    def update(self, login: Login) -> None: ...
+
+    def delete(self, login: Login) -> None: ...
 
 
 class PasswordHasher(Protocol):

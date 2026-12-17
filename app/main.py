@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.todos.api import router as todos_router
 from app.todos.domain import InvalidPositionError, TodoNotFoundError
+from app.users.api import invalid_token_response
 from app.users.api import router as users_router
 from app.users.domain import (
     EmailAlreadyRegisteredError,
@@ -60,8 +61,4 @@ def handle_incorrect_credentials(
 @app.exception_handler(InvalidTokenError)
 def handle_invalid_token(request: Request, error: InvalidTokenError) -> JSONResponse:
     """Turn a token we can't accept into a 401."""
-    return JSONResponse(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        content={"detail": "Invalid or expired token"},
-        headers={"WWW-Authenticate": "Bearer"},
-    )
+    return invalid_token_response()

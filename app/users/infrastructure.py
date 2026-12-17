@@ -41,6 +41,14 @@ class LoginRow(SQLModel, table=True):
     secret_hash: str
     expires_at: datetime
 
+    def to_login(self) -> Login:
+        return Login(
+            id=UUID(self.id),
+            user_id=UUID(self.user_id),
+            secret_hash=self.secret_hash,
+            expires_at=self.expires_at,
+        )
+
 
 class SqlUserRepository:
     def __init__(self, session: Session) -> None:
@@ -78,6 +86,18 @@ class SqlLoginRepository:
                 expires_at=login.expires_at,
             )
         )
+
+    def get(self, login_id: UUID) -> Login | None:
+        row = self._session.get(LoginRow, str(login_id))
+        return row.to_login() if row else None
+
+    def update(self, login: Login) -> None:
+        row = self._session.get_one(LoginRow, str(login.id))
+        row.secret_hash = login.secret_hash
+        row.expires_at = login.expires_at
+
+    def delete(self, login: Login) -> None:
+        self._session.delete(self._session.get_one(LoginRow, str(login.id)))
 
 
 # Argon2, with the library's recommended settings.

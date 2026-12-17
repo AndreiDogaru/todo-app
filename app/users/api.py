@@ -1,15 +1,16 @@
 """API layer: translates between HTTP and the application layer."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr
 
 from app.database import SessionDep
 from app.settings import SettingsDep
-from app.users.application import UserService
+from app.users.application import Tokens, UserService
 from app.users.domain import (
     AccessTokens,
     LoginRepository,
@@ -96,12 +97,20 @@ class SignUpResponse(BaseModel):
     id: UUID
 
 
-class LogInResponse(BaseModel):
+class TokensResponse(BaseModel):
     """The names are set by the OAuth2 standard."""
 
     access_token: str
     refresh_token: str
     token_type: Literal["bearer"] = "bearer"
+
+    @classmethod
+    def from_tokens(cls, tokens: Tokens) -> Self:
+        return cls(access_token=tokens.access_token, refresh_token=tokens.refresh_token)
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: SecretStr
 
 
 class UserResponse(BaseModel):
@@ -118,12 +127,29 @@ def sign_up(body: SignUpRequest, service: UserServiceDep) -> SignUpResponse:
 @router.post("/login")
 def log_in(
     form: Annotated[OAuth2PasswordRequestForm, Depends()], service: UserServiceDep
-) -> LogInResponse:
+) -> TokensResponse:
     # OAuth2 calls it "username", but we expect the email. Saved ones are lowercase.
     tokens = service.log_in(form.username.lower(), form.password)
-    return LogInResponse(
-        access_token=tokens.access_token, refresh_token=tokens.refresh_token
+    return TokensResponse.from_tokens(tokens)
+
+
+def invalid_token_response() -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": "Invalid or expired token"},
+        headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+# response_model describes the success case, because the return type has two cases.
+@router.post("/refresh", response_model=TokensResponse)
+def refresh(
+    body: RefreshRequest, service: UserServiceDep
+) -> TokensResponse | JSONResponse:
+    tokens = service.refresh(body.refresh_token.get_secret_value())
+    if tokens is None:
+        return invalid_token_response()
+    return TokensResponse.from_tokens(tokens)
 
 
 @router.get("/users/me")
