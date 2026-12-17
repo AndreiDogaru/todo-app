@@ -5,7 +5,7 @@ from uuid import UUID
 
 import jwt
 from pwdlib import PasswordHash
-from sqlmodel import Field, Session, SQLModel, select
+from sqlmodel import Field, Session, SQLModel, col, delete, select
 
 from app.users.domain import InvalidTokenError, Login, User
 
@@ -98,6 +98,10 @@ class SqlLoginRepository:
 
     def delete(self, login: Login) -> None:
         self._session.delete(self._session.get_one(LoginRow, str(login.id)))
+
+    def delete_expired(self) -> None:
+        now = datetime.now(UTC)
+        self._session.exec(delete(LoginRow).where(col(LoginRow.expires_at) <= now))
 
 
 # Argon2, with the library's recommended settings.

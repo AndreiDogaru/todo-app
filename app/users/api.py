@@ -109,7 +109,7 @@ class TokensResponse(BaseModel):
         return cls(access_token=tokens.access_token, refresh_token=tokens.refresh_token)
 
 
-class RefreshRequest(BaseModel):
+class RefreshTokenRequest(BaseModel):
     refresh_token: SecretStr
 
 
@@ -144,12 +144,17 @@ def invalid_token_response() -> JSONResponse:
 # response_model describes the success case, because the return type has two cases.
 @router.post("/refresh", response_model=TokensResponse)
 def refresh(
-    body: RefreshRequest, service: UserServiceDep
+    body: RefreshTokenRequest, service: UserServiceDep
 ) -> TokensResponse | JSONResponse:
     tokens = service.refresh(body.refresh_token.get_secret_value())
     if tokens is None:
         return invalid_token_response()
     return TokensResponse.from_tokens(tokens)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def log_out(body: RefreshTokenRequest, service: UserServiceDep) -> None:
+    service.log_out(body.refresh_token.get_secret_value())
 
 
 @router.get("/users/me")
