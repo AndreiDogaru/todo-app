@@ -30,6 +30,10 @@ class TodoRepository(Protocol):
         """Save changes to a todo that is already stored."""
         ...
 
+    def delete(self, todo: TodoItem) -> None:
+        """Remove a todo that is already stored."""
+        ...
+
     def list_all(self) -> list[TodoItem]:
         """Return every todo, oldest first."""
         ...

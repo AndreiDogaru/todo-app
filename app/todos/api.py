@@ -4,11 +4,11 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, StringConstraints
 
 from app.todos import application
-from app.todos.domain import TodoNotFoundError, TodoRepository
+from app.todos.domain import TodoRepository
 from app.todos.infrastructure import InMemoryTodoRepository
 
 router = APIRouter(prefix="/todos", tags=["todos"])
@@ -65,12 +65,7 @@ def list_todos(repository: TodoRepositoryDep) -> list[TodoResponse]:
 
 @router.get("/{todo_id}")
 def get_todo(todo_id: UUID, repository: TodoRepositoryDep) -> TodoResponse:
-    try:
-        todo = application.get_todo(todo_id=todo_id, repository=repository)
-    except TodoNotFoundError as error:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found"
-        ) from error
+    todo = application.get_todo(todo_id=todo_id, repository=repository)
     return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
 
 
@@ -78,12 +73,12 @@ def get_todo(todo_id: UUID, repository: TodoRepositoryDep) -> TodoResponse:
 def update_todo(
     todo_id: UUID, body: UpdateTodoRequest, repository: TodoRepositoryDep
 ) -> TodoResponse:
-    try:
-        todo = application.rename_todo(
-            todo_id=todo_id, name=body.name, repository=repository
-        )
-    except TodoNotFoundError as error:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found"
-        ) from error
+    todo = application.rename_todo(
+        todo_id=todo_id, name=body.name, repository=repository
+    )
     return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
+
+
+@router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_todo(todo_id: UUID, repository: TodoRepositoryDep) -> None:
+    application.delete_todo(todo_id=todo_id, repository=repository)
