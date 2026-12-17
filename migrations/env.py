@@ -7,11 +7,11 @@ from alembic import context
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import SQLModel
 
+from app.auth import infrastructure as auth  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from app.database import connect
 
 # Import every module that defines tables, so autogenerate can see them.
 from app.todos import infrastructure as todos  # noqa: F401  # pyright: ignore[reportUnusedImport]
-from app.users import infrastructure as users  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)

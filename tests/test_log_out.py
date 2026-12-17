@@ -11,21 +11,23 @@ PASSWORD = "correct horse"
 
 @pytest.fixture(autouse=True)
 def user(client: TestClient) -> None:
-    client.post("/users", json={"email": EMAIL, "password": PASSWORD})
+    client.post("/auth/signup", json={"email": EMAIL, "password": PASSWORD})
 
 
 def log_in(client: TestClient) -> str:
     """Return the refresh token."""
-    response = client.post("/login", data={"username": EMAIL, "password": PASSWORD})
+    response = client.post(
+        "/auth/login", data={"username": EMAIL, "password": PASSWORD}
+    )
     return response.json()["refresh_token"]
 
 
 def refresh(client: TestClient, token: str) -> Response:
-    return client.post("/refresh", json={"refresh_token": token})
+    return client.post("/auth/refresh", json={"refresh_token": token})
 
 
 def log_out(client: TestClient, token: str) -> Response:
-    return client.post("/logout", json={"refresh_token": token})
+    return client.post("/auth/logout", json={"refresh_token": token})
 
 
 def test_cancels_only_that_login(client: TestClient) -> None:

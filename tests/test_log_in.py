@@ -14,17 +14,17 @@ PASSWORD = "correct horse"
 
 @pytest.fixture
 def user_id(client: TestClient) -> str:
-    response = client.post("/users", json={"email": EMAIL, "password": PASSWORD})
+    response = client.post("/auth/signup", json={"email": EMAIL, "password": PASSWORD})
     return response.json()["id"]
 
 
 def log_in(client: TestClient, email: str, password: str) -> Response:
     # OAuth2 logs in with form data, and calls the field "username".
-    return client.post("/login", data={"username": email, "password": password})
+    return client.post("/auth/login", data={"username": email, "password": password})
 
 
 def get_me(client: TestClient, token: str) -> Response:
-    return client.get("/users/me", headers={"Authorization": f"Bearer {token}"})
+    return client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
 
 
 def stored_logins(tmp_path: Path) -> list[tuple[str, str, str, str]]:
@@ -45,7 +45,7 @@ def in_minutes(minutes: int) -> datetime:
 def test_logging_in_gives_a_token_for_that_user(
     client: TestClient, user_id: str, email: str
 ) -> None:
-    client.post("/users", json={"email": "ben@example.com", "password": PASSWORD})
+    client.post("/auth/signup", json={"email": "ben@example.com", "password": PASSWORD})
 
     response = log_in(client, email, PASSWORD)
 
@@ -122,7 +122,7 @@ def test_rejects_wrong_details_without_saying_which(
 
 
 def test_requires_a_token(client: TestClient) -> None:
-    response = client.get("/users/me")
+    response = client.get("/auth/me")
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
@@ -150,3 +150,10 @@ def test_rejects_tokens_it_should_not_trust(
         assert response.status_code == 401, reason
         assert response.json() == {"detail": "Invalid or expired token"}, reason
         assert response.headers["WWW-Authenticate"] == "Bearer", reason
+
+
+def test_the_docs_log_in_through_the_right_address(client: TestClient) -> None:
+    schemes = client.get("/openapi.json").json()["components"]["securitySchemes"]
+
+    [scheme] = schemes.values()
+    assert scheme["flows"]["password"]["tokenUrl"] == "auth/login"

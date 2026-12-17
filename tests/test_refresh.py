@@ -13,18 +13,20 @@ PASSWORD = "correct horse"
 
 @pytest.fixture(autouse=True)
 def user_id(client: TestClient) -> str:
-    response = client.post("/users", json={"email": EMAIL, "password": PASSWORD})
+    response = client.post("/auth/signup", json={"email": EMAIL, "password": PASSWORD})
     return response.json()["id"]
 
 
 def log_in(client: TestClient) -> str:
     """Return the refresh token."""
-    response = client.post("/login", data={"username": EMAIL, "password": PASSWORD})
+    response = client.post(
+        "/auth/login", data={"username": EMAIL, "password": PASSWORD}
+    )
     return response.json()["refresh_token"]
 
 
 def refresh(client: TestClient, token: str) -> Response:
-    return client.post("/refresh", json={"refresh_token": token})
+    return client.post("/auth/refresh", json={"refresh_token": token})
 
 
 def assert_rejected(response: Response) -> None:
@@ -54,7 +56,7 @@ def test_gives_new_tokens_for_the_same_user(client: TestClient, user_id: str) ->
     assert tokens.keys() == {"access_token", "refresh_token", "token_type"}
     assert tokens["refresh_token"] != first
     me = client.get(
-        "/users/me", headers={"Authorization": f"Bearer {tokens['access_token']}"}
+        "/auth/me", headers={"Authorization": f"Bearer {tokens['access_token']}"}
     )
     assert me.json()["id"] == user_id
     assert refresh(client, tokens["refresh_token"]).status_code == 200
