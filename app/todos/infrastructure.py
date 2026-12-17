@@ -13,3 +13,7 @@ class InMemoryTodoRepository:
 
     def add(self, todo: TodoItem) -> None:
         self.items[todo.id] = todo
+
+    def list_all(self) -> list[TodoItem]:
+        # Dicts keep insertion order, so this is already oldest first.
+        return list(self.items.values())
