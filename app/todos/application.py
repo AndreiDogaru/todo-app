@@ -15,10 +15,15 @@ def list_todos(repository: TodoRepository) -> list[TodoItem]:
     return repository.list_all()
 
 
-def rename_todo(todo_id: UUID, name: str, repository: TodoRepository) -> TodoItem:
+def get_todo(todo_id: UUID, repository: TodoRepository) -> TodoItem:
     todo = repository.get(todo_id)
     if todo is None:
         raise TodoNotFoundError
+    return todo
+
+
+def rename_todo(todo_id: UUID, name: str, repository: TodoRepository) -> TodoItem:
+    todo = get_todo(todo_id=todo_id, repository=repository)
     todo.name = name
     repository.update(todo)
     return todo
