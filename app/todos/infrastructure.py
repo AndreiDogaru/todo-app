@@ -14,6 +14,13 @@ class InMemoryTodoRepository:
     def add(self, todo: TodoItem) -> None:
         self.items[todo.id] = todo
 
+    def get(self, todo_id: UUID) -> TodoItem | None:
+        return self.items.get(todo_id)
+
+    def update(self, todo: TodoItem) -> None:
+        # Replacing the value of an existing key keeps its place in the dict.
+        self.items[todo.id] = todo
+
     def list_all(self) -> list[TodoItem]:
         # Dicts keep insertion order, so this is already oldest first.
         return list(self.items.values())
