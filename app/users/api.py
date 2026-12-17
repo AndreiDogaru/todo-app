@@ -10,9 +10,16 @@ from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr
 from app.database import SessionDep
 from app.settings import SettingsDep
 from app.users.application import UserService
-from app.users.domain import AccessTokens, PasswordHasher, User, UserRepository
+from app.users.domain import (
+    AccessTokens,
+    LoginRepository,
+    PasswordHasher,
+    User,
+    UserRepository,
+)
 from app.users.infrastructure import (
     JwtAccessTokens,
+    SqlLoginRepository,
     SqlUserRepository,
     password_hasher,
 )
@@ -25,6 +32,13 @@ def get_user_repository(session: SessionDep) -> UserRepository:
 
 
 type UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
+
+
+def get_login_repository(session: SessionDep) -> LoginRepository:
+    return SqlLoginRepository(session)
+
+
+type LoginRepositoryDep = Annotated[LoginRepository, Depends(get_login_repository)]
 
 
 def get_password_hasher() -> PasswordHasher:
@@ -42,9 +56,12 @@ type AccessTokensDep = Annotated[AccessTokens, Depends(get_access_tokens)]
 
 
 def get_user_service(
-    repository: UserRepositoryDep, hasher: PasswordHasherDep, tokens: AccessTokensDep
+    repository: UserRepositoryDep,
+    logins: LoginRepositoryDep,
+    hasher: PasswordHasherDep,
+    access_tokens: AccessTokensDep,
 ) -> UserService:
-    return UserService(repository, hasher, tokens)
+    return UserService(repository, logins, hasher, access_tokens)
 
 
 type UserServiceDep = Annotated[UserService, Depends(get_user_service)]
@@ -83,6 +100,7 @@ class LogInResponse(BaseModel):
     """The names are set by the OAuth2 standard."""
 
     access_token: str
+    refresh_token: str
     token_type: Literal["bearer"] = "bearer"
 
 
@@ -102,8 +120,10 @@ def log_in(
     form: Annotated[OAuth2PasswordRequestForm, Depends()], service: UserServiceDep
 ) -> LogInResponse:
     # OAuth2 calls it "username", but we expect the email. Saved ones are lowercase.
-    token = service.log_in(form.username.lower(), form.password)
-    return LogInResponse(access_token=token)
+    tokens = service.log_in(form.username.lower(), form.password)
+    return LogInResponse(
+        access_token=tokens.access_token, refresh_token=tokens.refresh_token
+    )
 
 
 @router.get("/users/me")

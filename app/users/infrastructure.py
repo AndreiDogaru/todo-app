@@ -7,7 +7,7 @@ import jwt
 from pwdlib import PasswordHash
 from sqlmodel import Field, Session, SQLModel, select
 
-from app.users.domain import InvalidTokenError, User
+from app.users.domain import InvalidTokenError, Login, User
 
 
 class UserRow(SQLModel, table=True):
@@ -31,6 +31,17 @@ class UserRow(SQLModel, table=True):
         )
 
 
+class LoginRow(SQLModel, table=True):
+    """The logins table, with one row for each place where a user is logged in."""
+
+    __tablename__ = "logins"  # pyright: ignore[reportAssignmentType]
+
+    id: str = Field(primary_key=True)
+    user_id: str = Field(foreign_key="users.id")
+    secret_hash: str
+    expires_at: datetime
+
+
 class SqlUserRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -52,6 +63,21 @@ class SqlUserRepository:
     def get_by_email(self, email: str) -> User | None:
         row = self._session.exec(select(UserRow).where(UserRow.email == email)).first()
         return row.to_user() if row else None
+
+
+class SqlLoginRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, login: Login) -> None:
+        self._session.add(
+            LoginRow(
+                id=str(login.id),
+                user_id=str(login.user_id),
+                secret_hash=login.secret_hash,
+                expires_at=login.expires_at,
+            )
+        )
 
 
 # Argon2, with the library's recommended settings.
