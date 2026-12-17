@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from app.todos.domain import TodoItem, TodoRepository
+from app.todos.domain import TodoItem, TodoNotFoundError, TodoRepository
 
 
 def create_todo(name: str, repository: TodoRepository) -> UUID:
@@ -13,3 +13,12 @@ def create_todo(name: str, repository: TodoRepository) -> UUID:
 
 def list_todos(repository: TodoRepository) -> list[TodoItem]:
     return repository.list_all()
+
+
+def rename_todo(todo_id: UUID, name: str, repository: TodoRepository) -> TodoItem:
+    todo = repository.get(todo_id)
+    if todo is None:
+        raise TodoNotFoundError
+    todo.name = name
+    repository.update(todo)
+    return todo
