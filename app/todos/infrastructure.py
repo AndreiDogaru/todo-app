@@ -21,6 +21,9 @@ class InMemoryTodoRepository:
         # Replacing the value of an existing key keeps its place in the dict.
         self.items[todo.id] = todo
 
+    def delete(self, todo: TodoItem) -> None:
+        del self.items[todo.id]
+
     def list_all(self) -> list[TodoItem]:
         # Dicts keep insertion order, so this is already oldest first.
         return list(self.items.values())

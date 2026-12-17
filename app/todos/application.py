@@ -27,3 +27,8 @@ def rename_todo(todo_id: UUID, name: str, repository: TodoRepository) -> TodoIte
     todo.name = name
     repository.update(todo)
     return todo
+
+
+def delete_todo(todo_id: UUID, repository: TodoRepository) -> None:
+    todo = get_todo(todo_id=todo_id, repository=repository)
+    repository.delete(todo)
