@@ -2,7 +2,13 @@
 
 from uuid import UUID
 
-from app.todos.domain import TodoItem, TodoNotFoundError, TodoRepository
+from app.todos.domain import (
+    TodoItem,
+    TodoNotFoundError,
+    TodoRepository,
+    move,
+    renumber,
+)
 
 
 class TodoService:
@@ -10,7 +16,8 @@ class TodoService:
         self._repository = repository
 
     def create(self, name: str) -> UUID:
-        todo = TodoItem(name=name)
+        last_position = len(self._repository.list_all())
+        todo = TodoItem(name=name, position=last_position + 1)
         self._repository.add(todo)
         return todo.id
 
@@ -35,6 +42,14 @@ class TodoService:
         self._repository.update(todo)
         return todo
 
+    def move(self, todo_id: UUID, position: int) -> TodoItem:
+        todo = self.get(todo_id)
+        for changed in move(self._repository.list_all(), todo, position):
+            self._repository.update(changed)
+        return todo
+
     def delete(self, todo_id: UUID) -> None:
         todo = self.get(todo_id)
         self._repository.delete(todo)
+        for changed in renumber(self._repository.list_all()):
+            self._repository.update(changed)

@@ -16,6 +16,7 @@ class TodoRow(SQLModel, table=True):
     # Text, because SQLModel would store a UUID without its dashes in SQLite.
     id: str = Field(primary_key=True)
     name: str
+    position: int
     done: bool
     created_at: datetime
 
@@ -23,6 +24,7 @@ class TodoRow(SQLModel, table=True):
         return TodoItem(
             id=UUID(self.id),
             name=self.name,
+            position=self.position,
             done=self.done,
             # SQLite doesn't store time zones. We always save UTC, so add it back.
             created_at=self.created_at.replace(tzinfo=UTC),
@@ -38,11 +40,11 @@ class SqlTodoRepository:
             TodoRow(
                 id=str(todo.id),
                 name=todo.name,
+                position=todo.position,
                 done=todo.done,
                 created_at=todo.created_at,
             )
         )
-        self._session.commit()
 
     def get(self, todo_id: UUID) -> TodoItem | None:
         row = self._session.get(TodoRow, str(todo_id))
@@ -51,15 +53,14 @@ class SqlTodoRepository:
     def update(self, todo: TodoItem) -> None:
         row = self._session.get_one(TodoRow, str(todo.id))
         row.name = todo.name
+        row.position = todo.position
         row.done = todo.done
-        self._session.commit()
 
     def delete(self, todo: TodoItem) -> None:
         self._session.delete(self._session.get_one(TodoRow, str(todo.id)))
-        self._session.commit()
 
     def list_all(self, done: bool | None = None) -> list[TodoItem]:
-        query = select(TodoRow).order_by(col(TodoRow.created_at))
+        query = select(TodoRow).order_by(col(TodoRow.position))
         if done is not None:
             query = query.where(TodoRow.done == done)
         return [row.to_todo() for row in self._session.exec(query)]

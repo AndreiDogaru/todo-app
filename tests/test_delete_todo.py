@@ -12,7 +12,8 @@ def test_deletes_only_the_requested_todo(client: TestClient) -> None:
 
     assert response.status_code == 204
     assert response.content == b""
-    assert client.get("/todos").json() == [kept]
+    # The other todo only moves up, into the free position.
+    assert client.get("/todos").json() == [{**kept, "position": 1}]
 
 
 def test_returns_404_when_the_todo_does_not_exist(client: TestClient) -> None:

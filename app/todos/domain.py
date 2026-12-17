@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 @dataclass(kw_only=True)
 class TodoItem:
     name: str
+    position: int
     done: bool = False
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -16,6 +17,32 @@ class TodoItem:
 
 class TodoNotFoundError(Exception):
     """Raised when no todo has the requested id."""
+
+
+class InvalidPositionError(Exception):
+    """Raised when a todo can't be moved to the requested position."""
+
+    def __init__(self, last_position: int) -> None:
+        super().__init__(f"Position must be between 1 and {last_position}")
+
+
+def renumber(todos: list[TodoItem]) -> list[TodoItem]:
+    """Give the todos positions 1, 2, 3... in list order. Return the changed ones."""
+    changed: list[TodoItem] = []
+    for position, todo in enumerate(todos, start=1):
+        if todo.position != position:
+            todo.position = position
+            changed.append(todo)
+    return changed
+
+
+def move(todos: list[TodoItem], todo: TodoItem, position: int) -> list[TodoItem]:
+    """Move a todo and shift the ones in between. Return every todo that changed."""
+    if not 1 <= position <= len(todos):
+        raise InvalidPositionError(last_position=len(todos))
+    todos.remove(todo)
+    todos.insert(position - 1, todo)
+    return renumber(todos)
 
 
 class TodoRepository(Protocol):
@@ -36,5 +63,5 @@ class TodoRepository(Protocol):
         ...
 
     def list_all(self, done: bool | None = None) -> list[TodoItem]:
-        """Return todos, oldest first. None means both done and not done."""
+        """Return todos by position. None means both done and not done."""
         ...
