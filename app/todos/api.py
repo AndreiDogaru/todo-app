@@ -49,16 +49,25 @@ class SetTodoDoneRequest(BaseModel):
     done: bool
 
 
+class MoveTodoRequest(BaseModel):
+    position: int
+
+
 class TodoResponse(BaseModel):
     id: UUID
     name: str
     done: bool
+    position: int
     created_at: datetime
 
     @classmethod
     def from_todo(cls, todo: TodoItem) -> Self:
         return cls(
-            id=todo.id, name=todo.name, done=todo.done, created_at=todo.created_at
+            id=todo.id,
+            name=todo.name,
+            done=todo.done,
+            position=todo.position,
+            created_at=todo.created_at,
         )
 
 
@@ -93,6 +102,14 @@ def set_todo_done(
     todo_id: UUID, body: SetTodoDoneRequest, service: TodoServiceDep
 ) -> TodoResponse:
     todo = service.set_done(todo_id, body.done)
+    return TodoResponse.from_todo(todo)
+
+
+@router.put("/{todo_id}/position")
+def move_todo(
+    todo_id: UUID, body: MoveTodoRequest, service: TodoServiceDep
+) -> TodoResponse:
+    todo = service.move(todo_id, body.position)
     return TodoResponse.from_todo(todo)
 
 

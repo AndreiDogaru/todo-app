@@ -8,10 +8,11 @@ You need [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
+uv run alembic upgrade head
 uv run fastapi dev
 ```
 
-Then open http://127.0.0.1:8000/docs to see and try the routes. Todos are saved in `todos.db`, a SQLite file created on first start. Delete it to start over.
+Then open http://127.0.0.1:8000/docs to see and try the routes. Todos are saved in `todos.db`, a SQLite file. The `alembic` command creates it, and updates its tables when they change.
 
 ## Check it
 
