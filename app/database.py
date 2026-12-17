@@ -12,7 +12,7 @@ from sqlmodel import Session, create_engine
 DATABASE_URL = "sqlite:///todos.db"
 
 
-def connect() -> Engine:
+def connect(*, enforce_foreign_keys: bool = True) -> Engine:
     engine = create_engine(DATABASE_URL)
 
     # Let one transaction run at a time. Otherwise two requests could read the same
@@ -24,6 +24,12 @@ def connect() -> Engine:
     @event.listens_for(engine, "begin")
     def begin_immediate(connection: Connection) -> None:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+    if enforce_foreign_keys:
+        # SQLite ignores foreign keys unless each connection asks for them.
+        @event.listens_for(engine, "connect")
+        def turn_on_foreign_keys(connection: sqlite3.Connection, _: object) -> None:
+            connection.execute("PRAGMA foreign_keys = ON")
 
     return engine
 

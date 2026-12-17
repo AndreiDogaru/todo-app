@@ -24,7 +24,9 @@ def render_item(kind: str, item: Any, _: object) -> str | Literal[False]:
     return False  # Let Alembic write everything else.
 
 
-engine = connect()
+# Rebuilding a table deletes the old one for a moment. With foreign keys on, that could
+# fail, or delete the rows in other tables that refer to it.
+engine = connect(enforce_foreign_keys=False)
 with engine.connect() as connection:
     context.configure(
         connection=connection,
