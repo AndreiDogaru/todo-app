@@ -4,7 +4,11 @@ from fastapi.responses import JSONResponse
 from app.todos.api import router as todos_router
 from app.todos.domain import InvalidPositionError, TodoNotFoundError
 from app.users.api import router as users_router
-from app.users.domain import EmailAlreadyRegisteredError
+from app.users.domain import (
+    EmailAlreadyRegisteredError,
+    IncorrectCredentialsError,
+    InvalidTokenError,
+)
 
 app = FastAPI(title="Todo App")
 app.include_router(todos_router)
@@ -38,4 +42,26 @@ def handle_email_already_registered(
     return JSONResponse(
         status_code=status.HTTP_409_CONFLICT,
         content={"detail": "Email is already registered"},
+    )
+
+
+@app.exception_handler(IncorrectCredentialsError)
+def handle_incorrect_credentials(
+    request: Request, error: IncorrectCredentialsError
+) -> JSONResponse:
+    """Turn a failed login into a 401, without saying which part was wrong."""
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": "Incorrect email or password"},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+@app.exception_handler(InvalidTokenError)
+def handle_invalid_token(request: Request, error: InvalidTokenError) -> JSONResponse:
+    """Turn a token we can't accept into a 401."""
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": "Invalid or expired token"},
+        headers={"WWW-Authenticate": "Bearer"},
     )

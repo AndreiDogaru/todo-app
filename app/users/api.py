@@ -1,17 +1,23 @@
 """API layer: translates between HTTP and the application layer."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr
 
 from app.database import SessionDep
+from app.settings import SettingsDep
 from app.users.application import UserService
-from app.users.domain import PasswordHasher, UserRepository
-from app.users.infrastructure import SqlUserRepository, password_hasher
+from app.users.domain import AccessTokens, PasswordHasher, User, UserRepository
+from app.users.infrastructure import (
+    JwtAccessTokens,
+    SqlUserRepository,
+    password_hasher,
+)
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(tags=["users"])
 
 
 def get_user_repository(session: SessionDep) -> UserRepository:
@@ -28,13 +34,35 @@ def get_password_hasher() -> PasswordHasher:
 type PasswordHasherDep = Annotated[PasswordHasher, Depends(get_password_hasher)]
 
 
+def get_access_tokens(settings: SettingsDep) -> AccessTokens:
+    return JwtAccessTokens(settings.secret_key.get_secret_value())
+
+
+type AccessTokensDep = Annotated[AccessTokens, Depends(get_access_tokens)]
+
+
 def get_user_service(
-    repository: UserRepositoryDep, hasher: PasswordHasherDep
+    repository: UserRepositoryDep, hasher: PasswordHasherDep, tokens: AccessTokensDep
 ) -> UserService:
-    return UserService(repository, hasher)
+    return UserService(repository, hasher, tokens)
 
 
 type UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+
+
+# Reads the token from the "Authorization: Bearer ..." header, or answers with a 401.
+# It also adds the Authorize button to /docs, which logs in through tokenUrl.
+read_bearer_token = OAuth2PasswordBearer(tokenUrl="login")
+
+
+def get_current_user(
+    token: Annotated[str, Depends(read_bearer_token)], service: UserServiceDep
+) -> User:
+    return service.get_by_token(token)
+
+
+# Add this to a route to require a logged-in user.
+type CurrentUserDep = Annotated[User, Depends(get_current_user)]
 
 
 # Lowercase, so the same address can't be registered twice with different capitals.
@@ -51,7 +79,33 @@ class SignUpResponse(BaseModel):
     id: UUID
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+class LogInResponse(BaseModel):
+    """The names are set by the OAuth2 standard."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+
+
+class UserResponse(BaseModel):
+    id: UUID
+    email: str
+
+
+@router.post("/users", status_code=status.HTTP_201_CREATED)
 def sign_up(body: SignUpRequest, service: UserServiceDep) -> SignUpResponse:
     user_id = service.sign_up(body.email, body.password.get_secret_value())
     return SignUpResponse(id=user_id)
+
+
+@router.post("/login")
+def log_in(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], service: UserServiceDep
+) -> LogInResponse:
+    # OAuth2 calls it "username", but we expect the email. Saved ones are lowercase.
+    token = service.log_in(form.username.lower(), form.password)
+    return LogInResponse(access_token=token)
+
+
+@router.get("/users/me")
+def get_me(user: CurrentUserDep) -> UserResponse:
+    return UserResponse(id=user.id, email=user.email)

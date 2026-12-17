@@ -1,12 +1,13 @@
-"""Infrastructure layer: how users are stored and passwords are hashed."""
+"""Infrastructure layer: how users are stored, and how passwords and tokens work."""
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import jwt
 from pwdlib import PasswordHash
 from sqlmodel import Field, Session, SQLModel, select
 
-from app.users.domain import User
+from app.users.domain import InvalidTokenError, User
 
 
 class UserRow(SQLModel, table=True):
@@ -44,6 +45,10 @@ class SqlUserRepository:
             )
         )
 
+    def get(self, user_id: UUID) -> User | None:
+        row = self._session.get(UserRow, str(user_id))
+        return row.to_user() if row else None
+
     def get_by_email(self, email: str) -> User | None:
         row = self._session.exec(select(UserRow).where(UserRow.email == email)).first()
         return row.to_user() if row else None
@@ -51,3 +56,30 @@ class SqlUserRepository:
 
 # Argon2, with the library's recommended settings.
 password_hasher = PasswordHash.recommended()
+
+
+class JwtAccessTokens:
+    """Signed tokens. Anyone can read what's inside, but only we can create them."""
+
+    _algorithm = "HS256"
+    _lifetime = timedelta(minutes=30)
+
+    def __init__(self, secret_key: str) -> None:
+        self._secret_key = secret_key
+
+    def create(self, user_id: UUID) -> str:
+        # "sub" (subject) and "exp" (expires) are standard names in JWTs.
+        claims = {"sub": str(user_id), "exp": datetime.now(UTC) + self._lifetime}
+        return jwt.encode(claims, self._secret_key, algorithm=self._algorithm)
+
+    def read(self, token: str) -> UUID:
+        try:
+            claims = jwt.decode(
+                token,
+                self._secret_key,
+                algorithms=[self._algorithm],
+                options={"require": ["sub", "exp"]},
+            )
+            return UUID(claims["sub"])
+        except (jwt.InvalidTokenError, ValueError) as error:
+            raise InvalidTokenError from error

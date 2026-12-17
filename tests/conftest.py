@@ -18,7 +18,15 @@ def alembic_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Config:
 
 
 @pytest.fixture
-def client(alembic_config: Config) -> Iterator[TestClient]:
+def secret_key(monkeypatch: pytest.MonkeyPatch) -> str:
+    """The key that signs tokens, so the tests don't need a .env file."""
+    key = "a-secret-key-that-only-the-tests-use"
+    monkeypatch.setenv("SECRET_KEY", key)
+    return key
+
+
+@pytest.fixture
+def client(alembic_config: Config, secret_key: str) -> Iterator[TestClient]:
     command.upgrade(alembic_config, "head")
     # "with" runs the app's startup and shutdown, like a real server would.
     with TestClient(app) as client:
