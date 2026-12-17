@@ -1,19 +1,19 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.todos.api import router as todos_router
-from app.todos.domain import InvalidPositionError, TodoNotFoundError
-from app.users.api import invalid_token_response
-from app.users.api import router as users_router
-from app.users.domain import (
+from app.auth.api import invalid_token_response
+from app.auth.api import router as auth_router
+from app.auth.domain import (
     EmailAlreadyRegisteredError,
     IncorrectCredentialsError,
     InvalidTokenError,
 )
+from app.todos.api import router as todos_router
+from app.todos.domain import InvalidPositionError, TodoNotFoundError
 
 app = FastAPI(title="Todo App")
 app.include_router(todos_router)
-app.include_router(users_router)
+app.include_router(auth_router)
 
 
 @app.exception_handler(TodoNotFoundError)

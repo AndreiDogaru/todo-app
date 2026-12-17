@@ -17,7 +17,7 @@ def stored_users(tmp_path: Path) -> list[tuple[str, str]]:
 
 
 def test_returns_only_the_generated_id(client: TestClient) -> None:
-    response = client.post("/users", json=VALID)
+    response = client.post("/auth/signup", json=VALID)
 
     assert response.status_code == 201
     assert response.json().keys() == {"id"}
@@ -27,7 +27,7 @@ def test_returns_only_the_generated_id(client: TestClient) -> None:
 def test_stores_a_hash_instead_of_the_password(
     client: TestClient, tmp_path: Path
 ) -> None:
-    client.post("/users", json=VALID)
+    client.post("/auth/signup", json=VALID)
 
     [(email, password_hash)] = stored_users(tmp_path)
     assert email == "ana@example.com"
@@ -38,8 +38,8 @@ def test_stores_a_hash_instead_of_the_password(
 def test_the_same_password_gets_a_different_hash_each_time(
     client: TestClient, tmp_path: Path
 ) -> None:
-    client.post("/users", json=VALID)
-    client.post("/users", json={**VALID, "email": "ben@example.com"})
+    client.post("/auth/signup", json=VALID)
+    client.post("/auth/signup", json={**VALID, "email": "ben@example.com"})
 
     [(_, first_hash), (_, second_hash)] = stored_users(tmp_path)
     assert first_hash != second_hash
@@ -49,9 +49,9 @@ def test_the_same_password_gets_a_different_hash_each_time(
 def test_rejects_an_email_that_is_already_registered(
     client: TestClient, tmp_path: Path, email: str
 ) -> None:
-    client.post("/users", json=VALID)
+    client.post("/auth/signup", json=VALID)
 
-    response = client.post("/users", json={**VALID, "email": email})
+    response = client.post("/auth/signup", json={**VALID, "email": email})
 
     assert response.status_code == 409
     assert response.json() == {"detail": "Email is already registered"}
@@ -71,7 +71,7 @@ def test_rejects_an_email_that_is_already_registered(
 def test_rejects_invalid_details(
     client: TestClient, tmp_path: Path, change: dict[str, str | None]
 ) -> None:
-    response = client.post("/users", json={**VALID, **change})
+    response = client.post("/auth/signup", json={**VALID, **change})
 
     assert response.status_code == 422
     assert stored_users(tmp_path) == []

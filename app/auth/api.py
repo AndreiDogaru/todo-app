@@ -8,24 +8,24 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr
 
-from app.database import SessionDep
-from app.settings import SettingsDep
-from app.users.application import Tokens, UserService
-from app.users.domain import (
+from app.auth.application import AuthService, Tokens
+from app.auth.domain import (
     AccessTokens,
     LoginRepository,
     PasswordHasher,
     User,
     UserRepository,
 )
-from app.users.infrastructure import (
+from app.auth.infrastructure import (
     JwtAccessTokens,
     SqlLoginRepository,
     SqlUserRepository,
     password_hasher,
 )
+from app.database import SessionDep
+from app.settings import SettingsDep
 
-router = APIRouter(tags=["users"])
+router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def get_user_repository(session: SessionDep) -> UserRepository:
@@ -56,25 +56,25 @@ def get_access_tokens(settings: SettingsDep) -> AccessTokens:
 type AccessTokensDep = Annotated[AccessTokens, Depends(get_access_tokens)]
 
 
-def get_user_service(
+def get_auth_service(
     repository: UserRepositoryDep,
     logins: LoginRepositoryDep,
     hasher: PasswordHasherDep,
     access_tokens: AccessTokensDep,
-) -> UserService:
-    return UserService(repository, logins, hasher, access_tokens)
+) -> AuthService:
+    return AuthService(repository, logins, hasher, access_tokens)
 
 
-type UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+type AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
 # Reads the token from the "Authorization: Bearer ..." header, or answers with a 401.
 # It also adds the Authorize button to /docs, which logs in through tokenUrl.
-read_bearer_token = OAuth2PasswordBearer(tokenUrl="login")
+read_bearer_token = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
 def get_current_user(
-    token: Annotated[str, Depends(read_bearer_token)], service: UserServiceDep
+    token: Annotated[str, Depends(read_bearer_token)], service: AuthServiceDep
 ) -> User:
     return service.get_by_token(token)
 
@@ -118,15 +118,15 @@ class UserResponse(BaseModel):
     email: str
 
 
-@router.post("/users", status_code=status.HTTP_201_CREATED)
-def sign_up(body: SignUpRequest, service: UserServiceDep) -> SignUpResponse:
+@router.post("/signup", status_code=status.HTTP_201_CREATED)
+def sign_up(body: SignUpRequest, service: AuthServiceDep) -> SignUpResponse:
     user_id = service.sign_up(body.email, body.password.get_secret_value())
     return SignUpResponse(id=user_id)
 
 
 @router.post("/login")
 def log_in(
-    form: Annotated[OAuth2PasswordRequestForm, Depends()], service: UserServiceDep
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], service: AuthServiceDep
 ) -> TokensResponse:
     # OAuth2 calls it "username", but we expect the email. Saved ones are lowercase.
     tokens = service.log_in(form.username.lower(), form.password)
@@ -144,7 +144,7 @@ def invalid_token_response() -> JSONResponse:
 # response_model describes the success case, because the return type has two cases.
 @router.post("/refresh", response_model=TokensResponse)
 def refresh(
-    body: RefreshTokenRequest, service: UserServiceDep
+    body: RefreshTokenRequest, service: AuthServiceDep
 ) -> TokensResponse | JSONResponse:
     tokens = service.refresh(body.refresh_token.get_secret_value())
     if tokens is None:
@@ -153,10 +153,10 @@ def refresh(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def log_out(body: RefreshTokenRequest, service: UserServiceDep) -> None:
+def log_out(body: RefreshTokenRequest, service: AuthServiceDep) -> None:
     service.log_out(body.refresh_token.get_secret_value())
 
 
-@router.get("/users/me")
+@router.get("/me")
 def get_me(user: CurrentUserDep) -> UserResponse:
     return UserResponse(id=user.id, email=user.email)

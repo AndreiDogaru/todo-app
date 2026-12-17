@@ -7,7 +7,7 @@ import jwt
 from pwdlib import PasswordHash
 from sqlmodel import Field, Session, SQLModel, col, delete, select
 
-from app.users.domain import InvalidTokenError, Login, User
+from app.auth.domain import InvalidTokenError, Login, User
 
 
 class UserRow(SQLModel, table=True):

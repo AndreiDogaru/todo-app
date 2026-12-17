@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.users.domain import (
+from app.auth.domain import (
     AccessTokens,
     EmailAlreadyRegisteredError,
     IncorrectCredentialsError,
@@ -23,7 +23,7 @@ class Tokens:
     refresh_token: str
 
 
-class UserService:
+class AuthService:
     def __init__(
         self,
         repository: UserRepository,
