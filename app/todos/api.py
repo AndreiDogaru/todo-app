@@ -1,14 +1,14 @@
 """API layer: translates between HTTP and the application layer."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, StringConstraints
 
 from app.todos.application import TodoService
-from app.todos.domain import TodoRepository
+from app.todos.domain import TodoItem, TodoRepository
 from app.todos.infrastructure import InMemoryTodoRepository
 
 router = APIRouter(prefix="/todos", tags=["todos"])
@@ -47,10 +47,21 @@ class UpdateTodoRequest(BaseModel):
     name: TodoName
 
 
+class SetTodoDoneRequest(BaseModel):
+    done: bool
+
+
 class TodoResponse(BaseModel):
     id: UUID
     name: str
+    done: bool
     created_at: datetime
+
+    @classmethod
+    def from_todo(cls, todo: TodoItem) -> Self:
+        return cls(
+            id=todo.id, name=todo.name, done=todo.done, created_at=todo.created_at
+        )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -60,26 +71,31 @@ def create_todo(body: CreateTodoRequest, service: TodoServiceDep) -> CreateTodoR
 
 
 @router.get("")
-def list_todos(service: TodoServiceDep) -> list[TodoResponse]:
-    todos = service.list_all()
-    return [
-        TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
-        for todo in todos
-    ]
+def list_todos(service: TodoServiceDep, done: bool | None = None) -> list[TodoResponse]:
+    todos = service.list_all(done=done)
+    return [TodoResponse.from_todo(todo) for todo in todos]
 
 
 @router.get("/{todo_id}")
 def get_todo(todo_id: UUID, service: TodoServiceDep) -> TodoResponse:
     todo = service.get(todo_id)
-    return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
+    return TodoResponse.from_todo(todo)
 
 
-@router.patch("/{todo_id}")
+@router.put("/{todo_id}")
 def update_todo(
     todo_id: UUID, body: UpdateTodoRequest, service: TodoServiceDep
 ) -> TodoResponse:
     todo = service.rename(todo_id, body.name)
-    return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
+    return TodoResponse.from_todo(todo)
+
+
+@router.put("/{todo_id}/done")
+def set_todo_done(
+    todo_id: UUID, body: SetTodoDoneRequest, service: TodoServiceDep
+) -> TodoResponse:
+    todo = service.set_done(todo_id, body.done)
+    return TodoResponse.from_todo(todo)
 
 
 @router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)

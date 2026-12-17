@@ -25,7 +25,7 @@ def test_returns_every_todo_in_the_order_they_were_created(client: TestClient) -
     ]
 
 
-def test_returns_the_id_name_and_creation_time(
+def test_returns_every_field_of_a_todo(
     client: TestClient, repository: InMemoryTodoRepository
 ) -> None:
     client.post("/todos", json={"name": "Learn FastAPI"})
@@ -35,5 +35,5 @@ def test_returns_the_id_name_and_creation_time(
 
     assert response.status_code == 200
     [todo] = response.json()
-    assert todo.keys() == {"id", "name", "created_at"}
+    assert todo.keys() == {"id", "name", "done", "created_at"}
     assert datetime.fromisoformat(todo["created_at"]) == stored.created_at

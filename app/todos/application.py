@@ -14,8 +14,8 @@ class TodoService:
         self._repository.add(todo)
         return todo.id
 
-    def list_all(self) -> list[TodoItem]:
-        return self._repository.list_all()
+    def list_all(self, done: bool | None = None) -> list[TodoItem]:
+        return self._repository.list_all(done=done)
 
     def get(self, todo_id: UUID) -> TodoItem:
         todo = self._repository.get(todo_id)
@@ -26,6 +26,12 @@ class TodoService:
     def rename(self, todo_id: UUID, name: str) -> TodoItem:
         todo = self.get(todo_id)
         todo.name = name
+        self._repository.update(todo)
+        return todo
+
+    def set_done(self, todo_id: UUID, done: bool) -> TodoItem:
+        todo = self.get(todo_id)
+        todo.done = done
         self._repository.update(todo)
         return todo
 

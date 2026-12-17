@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 @dataclass(kw_only=True)
 class TodoItem:
     name: str
+    done: bool = False
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
@@ -34,6 +35,6 @@ class TodoRepository(Protocol):
         """Remove a todo that is already stored."""
         ...
 
-    def list_all(self) -> list[TodoItem]:
-        """Return every todo, oldest first."""
+    def list_all(self, done: bool | None = None) -> list[TodoItem]:
+        """Return todos, oldest first. None means both done and not done."""
         ...
