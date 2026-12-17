@@ -6,11 +6,15 @@ dependencies = [
     "alembic>=1.20.1",
     "fastapi[standard]>=0.168.2",
     "pwdlib[argon2]>=0.4.2",
+    "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
     "sqlmodel>=0.0.51",
 ]
 
 [dependency-groups]
 dev = [
+    # Only so that Pyright understands PyJWT, whose types refer to it.
+    "cryptography>=51.0.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
