@@ -7,18 +7,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, StringConstraints
 
+from app.database import SessionDep
 from app.todos.application import TodoService
 from app.todos.domain import TodoItem, TodoRepository
-from app.todos.infrastructure import InMemoryTodoRepository
+from app.todos.infrastructure import SqlTodoRepository
 
 router = APIRouter(prefix="/todos", tags=["todos"])
 
-# Created once, so every request shares the same storage.
-_repository = InMemoryTodoRepository()
 
-
-def get_todo_repository() -> TodoRepository:
-    return _repository
+def get_todo_repository(session: SessionDep) -> TodoRepository:
+    return SqlTodoRepository(session)
 
 
 type TodoRepositoryDep = Annotated[TodoRepository, Depends(get_todo_repository)]

@@ -20,7 +20,7 @@ Andrei reviews changes locally in the IDE, before they are committed. `main` is 
 
 - Follow the FastAPI guide in `.claude/skills/fastapi`. It is a link into `.venv`, so run `uv sync` first if it is missing.
 - Domain-driven design: each feature is a package under `app/` with the same layers as `app/todos/`. `domain.py` imports only the standard library, so storage and HTTP can change without touching it.
-- Write the failing test first. Test through the HTTP routes, with an empty repository swapped in through `app.dependency_overrides`.
+- Write the failing test first. Test through the HTTP routes, using the `client` fixture, which gives each test its own empty database.
 - Declare dependency aliases with the `type` keyword (`type TodoRepositoryDep = Annotated[...]`). The guide omits it, but Pylance warns without it.
 
 ## README

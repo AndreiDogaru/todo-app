@@ -1,21 +1,17 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app import database
 from app.main import app
-from app.todos.api import get_todo_repository
-from app.todos.infrastructure import InMemoryTodoRepository
 
 
 @pytest.fixture
-def repository() -> InMemoryTodoRepository:
-    return InMemoryTodoRepository()
-
-
-@pytest.fixture
-def client(repository: InMemoryTodoRepository) -> Iterator[TestClient]:
-    # Give every test its own empty storage instead of the app's shared one.
-    app.dependency_overrides[get_todo_repository] = lambda: repository
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    # Give every test its own empty database instead of the real one.
+    monkeypatch.setattr(database, "DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    # "with" runs the app's startup and shutdown, like a real server would.
+    with TestClient(app) as client:
+        yield client
