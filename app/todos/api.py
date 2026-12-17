@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, StringConstraints
 
-from app.todos import application
+from app.todos.application import TodoService
 from app.todos.domain import TodoRepository
 from app.todos.infrastructure import InMemoryTodoRepository
 
@@ -22,6 +22,13 @@ def get_todo_repository() -> TodoRepository:
 
 
 type TodoRepositoryDep = Annotated[TodoRepository, Depends(get_todo_repository)]
+
+
+def get_todo_service(repository: TodoRepositoryDep) -> TodoService:
+    return TodoService(repository)
+
+
+type TodoServiceDep = Annotated[TodoService, Depends(get_todo_service)]
 
 
 # The rule for a valid name, shared by every request that sets one.
@@ -47,16 +54,14 @@ class TodoResponse(BaseModel):
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_todo(
-    body: CreateTodoRequest, repository: TodoRepositoryDep
-) -> CreateTodoResponse:
-    todo_id = application.create_todo(name=body.name, repository=repository)
+def create_todo(body: CreateTodoRequest, service: TodoServiceDep) -> CreateTodoResponse:
+    todo_id = service.create(body.name)
     return CreateTodoResponse(id=todo_id)
 
 
 @router.get("")
-def list_todos(repository: TodoRepositoryDep) -> list[TodoResponse]:
-    todos = application.list_todos(repository=repository)
+def list_todos(service: TodoServiceDep) -> list[TodoResponse]:
+    todos = service.list_all()
     return [
         TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
         for todo in todos
@@ -64,21 +69,19 @@ def list_todos(repository: TodoRepositoryDep) -> list[TodoResponse]:
 
 
 @router.get("/{todo_id}")
-def get_todo(todo_id: UUID, repository: TodoRepositoryDep) -> TodoResponse:
-    todo = application.get_todo(todo_id=todo_id, repository=repository)
+def get_todo(todo_id: UUID, service: TodoServiceDep) -> TodoResponse:
+    todo = service.get(todo_id)
     return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
 
 
 @router.patch("/{todo_id}")
 def update_todo(
-    todo_id: UUID, body: UpdateTodoRequest, repository: TodoRepositoryDep
+    todo_id: UUID, body: UpdateTodoRequest, service: TodoServiceDep
 ) -> TodoResponse:
-    todo = application.rename_todo(
-        todo_id=todo_id, name=body.name, repository=repository
-    )
+    todo = service.rename(todo_id, body.name)
     return TodoResponse(id=todo.id, name=todo.name, created_at=todo.created_at)
 
 
 @router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_todo(todo_id: UUID, repository: TodoRepositoryDep) -> None:
-    application.delete_todo(todo_id=todo_id, repository=repository)
+def delete_todo(todo_id: UUID, service: TodoServiceDep) -> None:
+    service.delete(todo_id)

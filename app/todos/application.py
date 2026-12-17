@@ -1,34 +1,34 @@
-"""Application layer: the things a user can do, one function per use case."""
+"""Application layer: the things a user can do, one method per use case."""
 
 from uuid import UUID
 
 from app.todos.domain import TodoItem, TodoNotFoundError, TodoRepository
 
 
-def create_todo(name: str, repository: TodoRepository) -> UUID:
-    todo = TodoItem(name=name)
-    repository.add(todo)
-    return todo.id
+class TodoService:
+    def __init__(self, repository: TodoRepository) -> None:
+        self._repository = repository
 
+    def create(self, name: str) -> UUID:
+        todo = TodoItem(name=name)
+        self._repository.add(todo)
+        return todo.id
 
-def list_todos(repository: TodoRepository) -> list[TodoItem]:
-    return repository.list_all()
+    def list_all(self) -> list[TodoItem]:
+        return self._repository.list_all()
 
+    def get(self, todo_id: UUID) -> TodoItem:
+        todo = self._repository.get(todo_id)
+        if todo is None:
+            raise TodoNotFoundError
+        return todo
 
-def get_todo(todo_id: UUID, repository: TodoRepository) -> TodoItem:
-    todo = repository.get(todo_id)
-    if todo is None:
-        raise TodoNotFoundError
-    return todo
+    def rename(self, todo_id: UUID, name: str) -> TodoItem:
+        todo = self.get(todo_id)
+        todo.name = name
+        self._repository.update(todo)
+        return todo
 
-
-def rename_todo(todo_id: UUID, name: str, repository: TodoRepository) -> TodoItem:
-    todo = get_todo(todo_id=todo_id, repository=repository)
-    todo.name = name
-    repository.update(todo)
-    return todo
-
-
-def delete_todo(todo_id: UUID, repository: TodoRepository) -> None:
-    todo = get_todo(todo_id=todo_id, repository=repository)
-    repository.delete(todo)
+    def delete(self, todo_id: UUID) -> None:
+        todo = self.get(todo_id)
+        self._repository.delete(todo)
