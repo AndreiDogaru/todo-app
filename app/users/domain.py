@@ -1,8 +1,10 @@
 """Domain layer: what a user is. Knows nothing about FastAPI or storage."""
 
+import secrets
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from typing import Protocol
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from typing import Protocol, Self
 from uuid import UUID, uuid4
 
 
@@ -13,6 +15,35 @@ class User:
     password_hash: str = field(repr=False)
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+@dataclass(kw_only=True)
+class Login:
+    """One place where a user is logged in, such as their phone or laptop."""
+
+    user_id: UUID
+    secret_hash: str = field(repr=False)
+    expires_at: datetime
+    id: UUID = field(default_factory=uuid4)
+
+    @classmethod
+    def start(cls, user_id: UUID) -> tuple[Self, str]:
+        """Return the login and its refresh token: "<login id>.<secret>".
+
+        This is the only time the token is available, because we keep just a hash.
+        """
+        secret = secrets.token_urlsafe(32)
+        login = cls(
+            user_id=user_id,
+            secret_hash=hash_secret(secret),
+            expires_at=datetime.now(UTC) + timedelta(days=30),
+        )
+        return login, f"{login.id}.{secret}"
+
+
+def hash_secret(secret: str) -> str:
+    """Hash a random secret. Unlike a password, it can't be guessed, so fast is fine."""
+    return sha256(secret.encode()).hexdigest()
 
 
 class EmailAlreadyRegisteredError(Exception):
@@ -39,6 +70,12 @@ class UserRepository(Protocol):
     def get_by_email(self, email: str) -> User | None:
         """Return the user with this email, or None if there is none."""
         ...
+
+
+class LoginRepository(Protocol):
+    """Where logins are kept."""
+
+    def add(self, login: Login) -> None: ...
 
 
 class PasswordHasher(Protocol):

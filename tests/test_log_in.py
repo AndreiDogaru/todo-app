@@ -1,4 +1,6 @@
+import sqlite3
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import jwt
@@ -25,6 +27,16 @@ def get_me(client: TestClient, token: str) -> Response:
     return client.get("/users/me", headers={"Authorization": f"Bearer {token}"})
 
 
+def stored_logins(tmp_path: Path) -> list[tuple[str, str, str, str]]:
+    """Read the table directly, because no route returns logins."""
+    connection = sqlite3.connect(tmp_path / "test.db")
+    rows = connection.execute(
+        "SELECT id, user_id, secret_hash, expires_at FROM logins"
+    ).fetchall()
+    connection.close()
+    return rows
+
+
 def in_minutes(minutes: int) -> datetime:
     return datetime.now(UTC) + timedelta(minutes=minutes)
 
@@ -38,14 +50,14 @@ def test_logging_in_gives_a_token_for_that_user(
     response = log_in(client, email, PASSWORD)
 
     assert response.status_code == 200
-    assert response.json().keys() == {"access_token", "token_type"}
+    assert response.json().keys() == {"access_token", "refresh_token", "token_type"}
     assert response.json()["token_type"] == "bearer"
     me = get_me(client, response.json()["access_token"])
     assert me.status_code == 200
     assert me.json() == {"id": user_id, "email": EMAIL}
 
 
-def test_tokens_expire_after_30_minutes(
+def test_access_tokens_expire_after_30_minutes(
     client: TestClient, user_id: str, secret_key: str
 ) -> None:
     token = log_in(client, EMAIL, PASSWORD).json()["access_token"]
@@ -57,6 +69,40 @@ def test_tokens_expire_after_30_minutes(
     assert in_minutes(29) < expires <= in_minutes(30)
 
 
+def test_logging_in_saves_a_login_for_30_days(
+    client: TestClient, user_id: str, tmp_path: Path
+) -> None:
+    log_in(client, EMAIL, PASSWORD)
+
+    [(_, login_user_id, _, expires_at)] = stored_logins(tmp_path)
+    assert login_user_id == user_id
+    expires = datetime.fromisoformat(expires_at).replace(tzinfo=UTC)
+    thirty_days = 30 * 24 * 60
+    assert in_minutes(thirty_days - 1) < expires <= in_minutes(thirty_days)
+
+
+@pytest.mark.usefixtures("user_id")
+def test_stores_a_hash_instead_of_the_refresh_token(
+    client: TestClient, tmp_path: Path
+) -> None:
+    token = log_in(client, EMAIL, PASSWORD).json()["refresh_token"]
+
+    [(login_id, _, secret_hash, _)] = stored_logins(tmp_path)
+    token_login_id, secret = token.split(".")
+    assert token_login_id == login_id
+    assert len(secret) >= 43  # 32 random bytes, written as text
+    assert secret != secret_hash
+
+
+@pytest.mark.usefixtures("user_id")
+def test_each_login_is_separate(client: TestClient, tmp_path: Path) -> None:
+    first = log_in(client, EMAIL, PASSWORD).json()["refresh_token"]
+    second = log_in(client, EMAIL, PASSWORD).json()["refresh_token"]
+
+    assert first != second
+    assert len(stored_logins(tmp_path)) == 2
+
+
 @pytest.mark.parametrize(
     ("email", "password"),
     [
@@ -66,12 +112,13 @@ def test_tokens_expire_after_30_minutes(
 )
 @pytest.mark.usefixtures("user_id")
 def test_rejects_wrong_details_without_saying_which(
-    client: TestClient, email: str, password: str
+    client: TestClient, tmp_path: Path, email: str, password: str
 ) -> None:
     response = log_in(client, email, password)
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Incorrect email or password"}
+    assert stored_logins(tmp_path) == []
 
 
 def test_requires_a_token(client: TestClient) -> None:
