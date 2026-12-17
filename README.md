@@ -1,6 +1,6 @@
 # Todo App
 
-A small todo API for learning Python, FastAPI and domain-driven design.
+A small todo API for learning Python and FastAPI using domain-driven design.
 
 ## Run it
 

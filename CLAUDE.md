@@ -4,9 +4,16 @@ A project for learning Python and FastAPI. Keep changes small, and explain new P
 
 ## Workflow
 
-- Every change reaches `main` through a pull request: branch, push, `gh pr create`. Andrei decides when to merge.
-- Before pushing, run what CI runs: the commands in `.github/workflows/ci.yml`.
-- Squash-merge, so each pull request becomes one commit on `main`.
+Andrei reviews changes locally in the IDE, before they are committed. `main` is protected, so every change goes through a pull request.
+
+1. Create a branch from an up-to-date `main` and make the change.
+2. Run what CI runs: the commands in `.github/workflows/ci.yml`.
+3. Leave the changes uncommitted, summarise them, and wait for Andrei's approval. Edits made after approval need approval again.
+4. Once approved, commit, push and open the pull request with `gh pr create`.
+5. Turn on auto-merge, which merges when CI is green:
+   `gh pr merge --auto --squash --author-email "$(git config user.email)"`
+6. If CI fails, fix it and return to step 3. Once merged, switch to `main`, pull, and delete the local branch.
+
 - Andrei is the sole author of every commit and pull request. Commit with the configured Git identity, and end messages with the description itself, leaving out co-author and "Generated with" lines.
 
 ## Code
