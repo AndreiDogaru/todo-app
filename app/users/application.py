@@ -49,6 +49,8 @@ class UserService:
         user = self._repository.get_by_email(email)
         if user is None or not self._hasher.verify(password, user.password_hash):
             raise IncorrectCredentialsError
+        # Nobody can use these any more. This is a handy moment to clear them out.
+        self._logins.delete_expired()
         login, refresh_token = Login.start(user.id)
         self._logins.add(login)
         return Tokens(
@@ -73,6 +75,13 @@ class UserService:
             access_token=self._access_tokens.create(login.user_id),
             refresh_token=new_refresh_token,
         )
+
+    def log_out(self, refresh_token: str) -> None:
+        """Cancel the login that this token belongs to, if it still exists."""
+        login_id, _ = split_refresh_token(refresh_token)
+        login = self._logins.get(login_id)
+        if login is not None:
+            self._logins.delete(login)
 
     def get_by_token(self, token: str) -> User:
         user = self._repository.get(self._access_tokens.read(token))

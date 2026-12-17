@@ -112,6 +112,8 @@ class LoginRepository(Protocol):
 
     def delete(self, login: Login) -> None: ...
 
+    def delete_expired(self) -> None: ...
+
 
 class PasswordHasher(Protocol):
     """Turns a password into a hash that can't be turned back."""
