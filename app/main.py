@@ -3,9 +3,12 @@ from fastapi.responses import JSONResponse
 
 from app.todos.api import router as todos_router
 from app.todos.domain import InvalidPositionError, TodoNotFoundError
+from app.users.api import router as users_router
+from app.users.domain import EmailAlreadyRegisteredError
 
 app = FastAPI(title="Todo App")
 app.include_router(todos_router)
+app.include_router(users_router)
 
 
 @app.exception_handler(TodoNotFoundError)
@@ -24,4 +27,15 @@ def handle_invalid_position(
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content={"detail": str(error)},
+    )
+
+
+@app.exception_handler(EmailAlreadyRegisteredError)
+def handle_email_already_registered(
+    request: Request, error: EmailAlreadyRegisteredError
+) -> JSONResponse:
+    """Turn signing up with a taken email into a 409."""
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": "Email is already registered"},
     )
