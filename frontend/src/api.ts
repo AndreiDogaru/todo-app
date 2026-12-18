@@ -18,7 +18,14 @@ export type Todo = {
   position: number
   // A day such as "2026-12-24", or null when there is none.
   due_date: string | null
+  // In alphabetical order, ignoring case.
+  tags: Tag[]
   created_at: string
+}
+
+export type Tag = {
+  id: string
+  name: string
 }
 
 export type Filter = 'all' | 'open' | 'done' | 'overdue' | 'today'
@@ -191,8 +198,9 @@ const FILTER_QUERIES: Record<Filter, () => Record<string, string>> = {
   today: () => ({ due_on: today() }),
 }
 
-export function listTodos(filter: Filter): Promise<Todo[]> {
-  const query = new URLSearchParams(FILTER_QUERIES[filter]()).toString()
+export function listTodos(filter: Filter, tagId: string | null): Promise<Todo[]> {
+  const params = { ...FILTER_QUERIES[filter](), ...(tagId ? { tag: tagId } : {}) }
+  const query = new URLSearchParams(params).toString()
   return request('GET', query ? `/todos?${query}` : '/todos')
 }
 
@@ -218,4 +226,26 @@ export function moveTodo(id: string, position: number): Promise<Todo> {
 
 export function deleteTodo(id: string): Promise<void> {
   return request('DELETE', `/todos/${id}`)
+}
+
+export function setTodoTags(id: string, tagIds: string[]): Promise<Todo> {
+  return request('PUT', `/todos/${id}/tags`, { tag_ids: tagIds })
+}
+
+// Tags
+
+export function listTags(): Promise<Tag[]> {
+  return request('GET', '/tags')
+}
+
+export function createTag(name: string): Promise<{ id: string }> {
+  return request('POST', '/tags', { name })
+}
+
+export function renameTag(id: string, name: string): Promise<Tag> {
+  return request('PUT', `/tags/${id}`, { name })
+}
+
+export function deleteTag(id: string): Promise<void> {
+  return request('DELETE', `/tags/${id}`)
 }

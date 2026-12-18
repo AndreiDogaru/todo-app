@@ -7,6 +7,14 @@ from uuid import UUID, uuid4
 
 
 @dataclass(kw_only=True)
+class TodoTag:
+    """A tag as a todo sees it: just enough to show it."""
+
+    id: UUID
+    name: str
+
+
+@dataclass(kw_only=True)
 class TodoItem:
     name: str
     position: int
@@ -15,6 +23,8 @@ class TodoItem:
     id: UUID = field(default_factory=uuid4)
     owner_id: UUID
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    # In alphabetical order, ignoring case. default_factory gives each todo its own list.
+    tags: list[TodoTag] = field(default_factory=list[TodoTag])
 
 
 class TodoNotFoundError(Exception):
@@ -57,7 +67,11 @@ class TodoRepository(Protocol):
         ...
 
     def update(self, todo: TodoItem) -> None:
-        """Save changes to a todo that is already stored."""
+        """Save changes to a todo that is already stored, apart from its tags."""
+        ...
+
+    def set_tags(self, todo: TodoItem) -> None:
+        """Save which tags a stored todo has, replacing the ones it had."""
         ...
 
     def delete(self, todo: TodoItem) -> None:
@@ -70,6 +84,7 @@ class TodoRepository(Protocol):
         done: bool | None = None,
         due_before: date | None = None,
         due_on: date | None = None,
+        tag_id: UUID | None = None,
     ) -> list[TodoItem]:
-        """Return todos by position. Filter by done status and due dates."""
+        """Return todos by position. Filter by done status, due dates and a tag."""
         ...

@@ -32,4 +32,12 @@ def test_returns_every_field_of_a_todo(client: TestClient) -> None:
 
     assert response.status_code == 200
     [todo] = response.json()
-    assert todo.keys() == {"id", "name", "done", "position", "due_date", "created_at"}
+    assert todo.keys() == {
+        "id",
+        "name",
+        "done",
+        "position",
+        "due_date",
+        "tags",
+        "created_at",
+    }
