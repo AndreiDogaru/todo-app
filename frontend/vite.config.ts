@@ -12,6 +12,7 @@ export default defineConfig({
     // address and the API needs no CORS setup.
     proxy: {
       '/auth': apiUrl,
+      '/tags': apiUrl,
       '/todos': apiUrl,
     },
   },

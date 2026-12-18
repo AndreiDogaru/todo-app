@@ -9,8 +9,9 @@ from pydantic import BaseModel, StringConstraints
 
 from app.auth.api import CurrentUserDep
 from app.database import SessionDep
+from app.tags.api import TagServiceDep
 from app.todos.application import TodoService
-from app.todos.domain import TodoItem, TodoRepository
+from app.todos.domain import TodoItem, TodoRepository, TodoTag
 from app.todos.infrastructure import SqlTodoRepository
 
 router = APIRouter(prefix="/todos", tags=["todos"])
@@ -23,8 +24,8 @@ def get_todo_repository(session: SessionDep) -> TodoRepository:
 type TodoRepositoryDep = Annotated[TodoRepository, Depends(get_todo_repository)]
 
 
-def get_todo_service(repository: TodoRepositoryDep) -> TodoService:
-    return TodoService(repository)
+def get_todo_service(repository: TodoRepositoryDep, tags: TagServiceDep) -> TodoService:
+    return TodoService(repository, tags)
 
 
 type TodoServiceDep = Annotated[TodoService, Depends(get_todo_service)]
@@ -59,12 +60,27 @@ class SetTodoDueDateRequest(BaseModel):
     due_date: date | None
 
 
+class SetTodoTagsRequest(BaseModel):
+    # Required, so that removing every tag takes an explicit empty list.
+    tag_ids: list[UUID]
+
+
+class TodoTagResponse(BaseModel):
+    id: UUID
+    name: str
+
+    @classmethod
+    def from_tag(cls, tag: TodoTag) -> Self:
+        return cls(id=tag.id, name=tag.name)
+
+
 class TodoResponse(BaseModel):
     id: UUID
     name: str
     done: bool
     position: int
     due_date: date | None
+    tags: list[TodoTagResponse]
     created_at: datetime
 
     @classmethod
@@ -75,6 +91,7 @@ class TodoResponse(BaseModel):
             done=todo.done,
             position=todo.position,
             due_date=todo.due_date,
+            tags=[TodoTagResponse.from_tag(tag) for tag in todo.tags],
             created_at=todo.created_at,
         )
 
@@ -94,9 +111,10 @@ def list_todos(
     done: bool | None = None,
     due_before: date | None = None,
     due_on: date | None = None,
+    tag: UUID | None = None,
 ) -> list[TodoResponse]:
     todos = service.list_all(
-        done=done, owner_id=user.id, due_before=due_before, due_on=due_on
+        done=done, owner_id=user.id, due_before=due_before, due_on=due_on, tag_id=tag
     )
     return [TodoResponse.from_todo(todo) for todo in todos]
 
@@ -147,6 +165,17 @@ def set_todo_due_date(
     user: CurrentUserDep,
 ) -> TodoResponse:
     todo = service.set_due_date(todo_id, body.due_date, user.id)
+    return TodoResponse.from_todo(todo)
+
+
+@router.put("/{todo_id}/tags")
+def set_todo_tags(
+    todo_id: UUID,
+    body: SetTodoTagsRequest,
+    service: TodoServiceDep,
+    user: CurrentUserDep,
+) -> TodoResponse:
+    todo = service.set_tags(todo_id, body.tag_ids, user.id)
     return TodoResponse.from_todo(todo)
 
 

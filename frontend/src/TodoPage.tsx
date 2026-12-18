@@ -1,19 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
+  createTag,
   createTodo,
+  deleteTag,
   deleteTodo,
   errorText,
   getMe,
+  listTags,
   listTodos,
   logOut,
   moveTodo,
+  renameTag,
   renameTodo,
   setTodoDone,
   setTodoDueDate,
+  setTodoTags,
   type Filter,
+  type Tag,
   type Todo,
 } from './api'
 import { ErrorMessage } from './ErrorMessage'
+import { TagBar } from './TagBar'
 import { TodoRow } from './TodoRow'
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -28,6 +35,8 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [email, setEmail] = useState<string | null>(null)
   const [todos, setTodos] = useState<Todo[]>([])
   const [filter, setFilter] = useState<Filter>('all')
+  const [tags, setTags] = useState<Tag[]>([])
+  const [tagFilter, setTagFilter] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
   const [newDueDate, setNewDueDate] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -42,13 +51,16 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
 
   useEffect(() => {
     let stale = false
-    listTodos(filter)
+    listTodos(filter, tagFilter)
       .then((list) => !stale && setTodos(list))
+      .catch((e: unknown) => !stale && setError(errorText(e)))
+    listTags()
+      .then((list) => !stale && setTags(list))
       .catch((e: unknown) => !stale && setError(errorText(e)))
     return () => {
       stale = true
     }
-  }, [filter, version])
+  }, [filter, tagFilter, version])
 
   /** Runs a change, shows its error if any, then reloads the list. Returns whether it worked. */
   async function change(action: () => Promise<unknown>): Promise<boolean> {
@@ -69,6 +81,13 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
     if (await change(() => createTodo(newName, newDueDate || null))) {
       setNewName('')
       setNewDueDate('')
+    }
+  }
+
+  async function removeTag(id: string) {
+    // Stop filtering by a tag that no longer exists.
+    if (await change(() => deleteTag(id))) {
+      setTagFilter((current) => (current === id ? null : current))
     }
   }
 
@@ -121,6 +140,15 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
         ))}
       </div>
 
+      <TagBar
+        tags={tags}
+        selected={tagFilter}
+        onSelect={setTagFilter}
+        onCreate={(name) => change(() => createTag(name))}
+        onRename={(id, name) => change(() => renameTag(id, name))}
+        onDelete={removeTag}
+      />
+
       <ErrorMessage error={error} />
 
       {todos.length === 0 ? (
@@ -132,10 +160,12 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
               key={todo.id}
               todo={todo}
               // Only the full list knows which todo is last overall.
-              isLast={filter === 'all' && index === todos.length - 1}
+              isLast={filter === 'all' && tagFilter === null && index === todos.length - 1}
+              allTags={tags}
               onToggle={() => change(() => setTodoDone(todo.id, !todo.done))}
               onRename={(name) => change(() => renameTodo(todo.id, name))}
               onSetDueDate={(dueDate) => change(() => setTodoDueDate(todo.id, dueDate))}
+              onSetTags={(tagIds) => change(() => setTodoTags(todo.id, tagIds))}
               onMove={(position) => change(() => moveTodo(todo.id, position))}
               onDelete={() => change(() => deleteTodo(todo.id))}
             />

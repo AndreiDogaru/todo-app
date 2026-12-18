@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react'
-import { today, type Todo } from './api'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { today, type Tag, type Todo } from './api'
 
 type Props = {
   todo: Todo
   isLast: boolean
+  allTags: Tag[]
   onToggle: () => void
   onRename: (name: string) => Promise<boolean>
   onSetDueDate: (dueDate: string | null) => void
+  onSetTags: (tagIds: string[]) => void
   onMove: (position: number) => void
   onDelete: () => void
 }
@@ -14,9 +16,11 @@ type Props = {
 export function TodoRow({
   todo,
   isLast,
+  allTags,
   onToggle,
   onRename,
   onSetDueDate,
+  onSetTags,
   onMove,
   onDelete,
 }: Props) {
@@ -28,6 +32,23 @@ export function TodoRow({
 
   function saveDueDate() {
     if (dueDraft !== (todo.due_date ?? '')) onSetDueDate(dueDraft || null)
+  }
+
+  const tagIds = todo.tags.map((tag) => tag.id)
+  const picker = useRef<HTMLDetailsElement>(null)
+
+  // Close the tag picker when you click anywhere outside it.
+  useEffect(() => {
+    function closeIfOutside(event: MouseEvent) {
+      const details = picker.current
+      if (details?.open && !details.contains(event.target as Node)) details.open = false
+    }
+    document.addEventListener('mousedown', closeIfOutside)
+    return () => document.removeEventListener('mousedown', closeIfOutside)
+  }, [])
+
+  function toggleTag(id: string) {
+    onSetTags(tagIds.includes(id) ? tagIds.filter((t) => t !== id) : [...tagIds, id])
   }
 
   function startEditing() {
@@ -78,7 +99,33 @@ export function TodoRow({
         onBlur={saveDueDate}
         onKeyDown={(e) => e.key === 'Enter' && saveDueDate()}
       />
+      {todo.tags.length > 0 && (
+        <span className="tags">
+          {todo.tags.map((tag) => (
+            <span key={tag.id} className="tag">
+              #{tag.name}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="actions">
+        {allTags.length > 0 && (
+          <details className="tag-picker" ref={picker}>
+            <summary className="secondary">Tags</summary>
+            <div className="tag-picker-list">
+              {allTags.map((tag) => (
+                <label key={tag.id}>
+                  <input
+                    type="checkbox"
+                    checked={tagIds.includes(tag.id)}
+                    onChange={() => toggleTag(tag.id)}
+                  />
+                  {tag.name}
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
         {!editing && (
           <button className="secondary" onClick={startEditing}>
             Rename

@@ -189,3 +189,75 @@ input.date.overdue {
 form.row > input:not(.date) {
   flex-basis: 12rem;
 }
+
+/* Tags */
+
+.tag-bar {
+  align-items: center;
+}
+
+.tag-group {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+button.small {
+  padding: 0.2rem 0.45rem;
+}
+
+form.row > input.tag-input {
+  flex: 0 1 9rem;
+}
+
+.todo .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.tag {
+  padding: 0.05rem 0.45rem;
+  font-size: 0.85em;
+  color: var(--accent);
+  background: #ddf4ff;
+  border-radius: 999px;
+}
+
+.tag-picker {
+  position: relative;
+}
+
+.tag-picker summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: white;
+}
+
+.tag-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.tag-picker-list {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 10rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+}
+
+.tag-picker-list label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}

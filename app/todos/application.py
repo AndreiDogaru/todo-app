@@ -3,18 +3,22 @@
 from datetime import date
 from uuid import UUID
 
+from app.tags.application import TagService
 from app.todos.domain import (
     TodoItem,
     TodoNotFoundError,
     TodoRepository,
+    TodoTag,
     move,
     renumber,
 )
 
 
 class TodoService:
-    def __init__(self, repository: TodoRepository) -> None:
+    def __init__(self, repository: TodoRepository, tags: TagService) -> None:
         self._repository = repository
+        # Another module's service: it knows which tags exist and who owns them.
+        self._tags = tags
 
     def create(self, name: str, owner_id: UUID, due_date: date | None) -> UUID:
         last_position = len(self._repository.list_all(owner_id=owner_id))
@@ -30,9 +34,14 @@ class TodoService:
         done: bool | None = None,
         due_before: date | None = None,
         due_on: date | None = None,
+        tag_id: UUID | None = None,
     ) -> list[TodoItem]:
         return self._repository.list_all(
-            done=done, owner_id=owner_id, due_before=due_before, due_on=due_on
+            done=done,
+            owner_id=owner_id,
+            due_before=due_before,
+            due_on=due_on,
+            tag_id=tag_id,
         )
 
     def get(self, todo_id: UUID, owner_id: UUID) -> TodoItem:
@@ -61,6 +70,18 @@ class TodoService:
         todo = self.get(todo_id, owner_id)
         todo.due_date = due_date
         self._repository.update(todo)
+        return todo
+
+    def set_tags(self, todo_id: UUID, tag_ids: list[UUID], owner_id: UUID) -> TodoItem:
+        todo = self.get(todo_id, owner_id)
+        # dict.fromkeys drops repeated ids. get raises TagNotFoundError for a tag
+        # that doesn't exist or isn't yours, which turns into a 404.
+        tags = [self._tags.get(tag_id, owner_id) for tag_id in dict.fromkeys(tag_ids)]
+        todo.tags = sorted(
+            (TodoTag(id=tag.id, name=tag.name) for tag in tags),
+            key=lambda tag: tag.name.lower(),
+        )
+        self._repository.set_tags(todo)
         return todo
 
     def move(self, todo_id: UUID, position: int, owner_id: UUID) -> TodoItem:
