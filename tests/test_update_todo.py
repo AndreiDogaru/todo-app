@@ -3,6 +3,9 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+# The todo routes need a login.
+pytestmark = pytest.mark.usefixtures("logged_in")
+
 
 def test_changes_the_name(client: TestClient) -> None:
     todo_id = client.post("/todos", json={"name": "Old name"}).json()["id"]

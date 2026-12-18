@@ -1,9 +1,13 @@
 import sqlite3
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+
+# The todo routes need a login.
+pytestmark = pytest.mark.usefixtures("logged_in")
 
 
 def test_todos_survive_a_restart(client: TestClient) -> None:
@@ -12,7 +16,7 @@ def test_todos_survive_a_restart(client: TestClient) -> None:
     before = client.get("/todos").json()
 
     # A second client starts the app again, on the same database file.
-    with TestClient(app) as restarted:
+    with TestClient(app, headers=dict(client.headers)) as restarted:
         assert restarted.get("/todos").json() == before
 
 

@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, StringConstraints
 
+from app.auth.api import CurrentUserDep
 from app.database import SessionDep
 from app.todos.application import TodoService
 from app.todos.domain import TodoItem, TodoRepository
@@ -72,26 +73,35 @@ class TodoResponse(BaseModel):
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_todo(body: CreateTodoRequest, service: TodoServiceDep) -> CreateTodoResponse:
+def create_todo(
+    body: CreateTodoRequest, service: TodoServiceDep, user: CurrentUserDep
+) -> CreateTodoResponse:
     todo_id = service.create(body.name)
     return CreateTodoResponse(id=todo_id)
 
 
 @router.get("")
-def list_todos(service: TodoServiceDep, done: bool | None = None) -> list[TodoResponse]:
+def list_todos(
+    service: TodoServiceDep, user: CurrentUserDep, done: bool | None = None
+) -> list[TodoResponse]:
     todos = service.list_all(done=done)
     return [TodoResponse.from_todo(todo) for todo in todos]
 
 
 @router.get("/{todo_id}")
-def get_todo(todo_id: UUID, service: TodoServiceDep) -> TodoResponse:
+def get_todo(
+    todo_id: UUID, service: TodoServiceDep, user: CurrentUserDep
+) -> TodoResponse:
     todo = service.get(todo_id)
     return TodoResponse.from_todo(todo)
 
 
 @router.put("/{todo_id}")
 def update_todo(
-    todo_id: UUID, body: UpdateTodoRequest, service: TodoServiceDep
+    todo_id: UUID,
+    body: UpdateTodoRequest,
+    service: TodoServiceDep,
+    user: CurrentUserDep,
 ) -> TodoResponse:
     todo = service.rename(todo_id, body.name)
     return TodoResponse.from_todo(todo)
@@ -99,7 +109,10 @@ def update_todo(
 
 @router.put("/{todo_id}/done")
 def set_todo_done(
-    todo_id: UUID, body: SetTodoDoneRequest, service: TodoServiceDep
+    todo_id: UUID,
+    body: SetTodoDoneRequest,
+    service: TodoServiceDep,
+    user: CurrentUserDep,
 ) -> TodoResponse:
     todo = service.set_done(todo_id, body.done)
     return TodoResponse.from_todo(todo)
@@ -107,12 +120,12 @@ def set_todo_done(
 
 @router.put("/{todo_id}/position")
 def move_todo(
-    todo_id: UUID, body: MoveTodoRequest, service: TodoServiceDep
+    todo_id: UUID, body: MoveTodoRequest, service: TodoServiceDep, user: CurrentUserDep
 ) -> TodoResponse:
     todo = service.move(todo_id, body.position)
     return TodoResponse.from_todo(todo)
 
 
 @router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_todo(todo_id: UUID, service: TodoServiceDep) -> None:
+def delete_todo(todo_id: UUID, service: TodoServiceDep, user: CurrentUserDep) -> None:
     service.delete(todo_id)
