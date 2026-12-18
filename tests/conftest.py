@@ -31,3 +31,15 @@ def client(alembic_config: Config, secret_key: str) -> Iterator[TestClient]:
     # "with" runs the app's startup and shutdown, like a real server would.
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture
+def logged_in(client: TestClient) -> None:
+    """Sign up and log in, so that every request from client sends a token."""
+    account = {"email": "tester@example.com", "password": "correct horse"}
+    client.post("/auth/signup", json=account)
+    response = client.post(
+        "/auth/login",
+        data={"username": account["email"], "password": account["password"]},
+    )
+    client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"

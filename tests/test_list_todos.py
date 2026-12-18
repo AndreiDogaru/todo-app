@@ -1,4 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
+
+# The todo routes need a login.
+pytestmark = pytest.mark.usefixtures("logged_in")
 
 
 def test_returns_an_empty_list_when_there_are_no_todos(client: TestClient) -> None:
