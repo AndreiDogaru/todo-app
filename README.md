@@ -17,6 +17,17 @@ The secret key signs the login tokens. Create it once, and keep `.env` out of Gi
 
 Then open http://127.0.0.1:8000/docs to see and try the routes. Todos are saved in `todos.db`, a SQLite file. The `alembic` command creates it, and updates its tables when they change.
 
+## Frontend
+
+A small React page for trying the API in a browser. You need Node.js. Run the API and the page in two terminals:
+
+```bash
+uv run fastapi dev
+cd frontend && npm install && npm run dev
+```
+
+Then open http://localhost:5173. The page forwards API calls to port 8000; set `API_URL` to use another address.
+
 ## Check it
 
 ```bash
