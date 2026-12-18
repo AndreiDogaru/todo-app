@@ -1,7 +1,7 @@
 """Domain layer: what a todo is. Knows nothing about FastAPI or storage."""
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Protocol
 from uuid import UUID, uuid4
 
@@ -11,6 +11,7 @@ class TodoItem:
     name: str
     position: int
     done: bool = False
+    due_date: date | None = None
     id: UUID = field(default_factory=uuid4)
     owner_id: UUID
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -63,6 +64,12 @@ class TodoRepository(Protocol):
         """Remove a todo that is already stored."""
         ...
 
-    def list_all(self, owner_id: UUID, done: bool | None = None) -> list[TodoItem]:
-        """Return todos by position. None means both done and not done."""
+    def list_all(
+        self,
+        owner_id: UUID,
+        done: bool | None = None,
+        due_before: date | None = None,
+        due_on: date | None = None,
+    ) -> list[TodoItem]:
+        """Return todos by position. Filter by done status and due dates."""
         ...
