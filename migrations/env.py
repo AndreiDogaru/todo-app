@@ -11,6 +11,7 @@ from app.auth import infrastructure as auth  # noqa: F401  # pyright: ignore[rep
 from app.database import connect
 
 # Import every module that defines tables, so autogenerate can see them.
+from app.tags import infrastructure as tags  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from app.todos import infrastructure as todos  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")

@@ -8,12 +8,15 @@ from app.auth.domain import (
     IncorrectCredentialsError,
     InvalidTokenError,
 )
+from app.tags.api import router as tags_router
+from app.tags.domain import TagAlreadyExistsError, TagNotFoundError
 from app.todos.api import router as todos_router
 from app.todos.domain import InvalidPositionError, TodoNotFoundError
 
 app = FastAPI(title="Todo App")
 app.include_router(todos_router)
 app.include_router(auth_router)
+app.include_router(tags_router)
 
 
 @app.exception_handler(TodoNotFoundError)
@@ -62,3 +65,22 @@ def handle_incorrect_credentials(
 def handle_invalid_token(request: Request, error: InvalidTokenError) -> JSONResponse:
     """Turn a token we can't accept into a 401."""
     return invalid_token_response()
+
+
+@app.exception_handler(TagNotFoundError)
+def handle_tag_not_found(request: Request, error: TagNotFoundError) -> JSONResponse:
+    """Turn a missing tag, or one that belongs to someone else into a 404, whichever route it happened in."""
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND, content={"detail": "Tag not found"}
+    )
+
+
+@app.exception_handler(TagAlreadyExistsError)
+def handle_tag_already_exists(
+    request: Request, error: TagAlreadyExistsError
+) -> JSONResponse:
+    """Turn creating a tag with an existing name into a 409."""
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": "Tag already exists"},
+    )
