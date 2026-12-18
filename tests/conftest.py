@@ -33,13 +33,23 @@ def client(alembic_config: Config, secret_key: str) -> Iterator[TestClient]:
         yield client
 
 
+def log_in(client: TestClient, email: str) -> dict[str, str]:
+    """Sign up and log in, and return the header that proves who you are."""
+    password = "correct horse"
+    client.post("/auth/signup", json={"email": email, "password": password})
+    response = client.post(
+        "/auth/login", data={"username": email, "password": password}
+    )
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
 @pytest.fixture
 def logged_in(client: TestClient) -> None:
     """Sign up and log in, so that every request from client sends a token."""
-    account = {"email": "tester@example.com", "password": "correct horse"}
-    client.post("/auth/signup", json=account)
-    response = client.post(
-        "/auth/login",
-        data={"username": account["email"], "password": account["password"]},
-    )
-    client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
+    client.headers.update(log_in(client, "tester@example.com"))
+
+
+@pytest.fixture
+def other_user(client: TestClient) -> dict[str, str]:
+    """A second person. Pass this as headers= to send a request as them."""
+    return log_in(client, "someone-else@example.com")

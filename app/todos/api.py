@@ -76,7 +76,7 @@ class TodoResponse(BaseModel):
 def create_todo(
     body: CreateTodoRequest, service: TodoServiceDep, user: CurrentUserDep
 ) -> CreateTodoResponse:
-    todo_id = service.create(body.name)
+    todo_id = service.create(body.name, user.id)
     return CreateTodoResponse(id=todo_id)
 
 
@@ -84,7 +84,7 @@ def create_todo(
 def list_todos(
     service: TodoServiceDep, user: CurrentUserDep, done: bool | None = None
 ) -> list[TodoResponse]:
-    todos = service.list_all(done=done)
+    todos = service.list_all(done=done, owner_id=user.id)
     return [TodoResponse.from_todo(todo) for todo in todos]
 
 
@@ -92,7 +92,7 @@ def list_todos(
 def get_todo(
     todo_id: UUID, service: TodoServiceDep, user: CurrentUserDep
 ) -> TodoResponse:
-    todo = service.get(todo_id)
+    todo = service.get(todo_id, user.id)
     return TodoResponse.from_todo(todo)
 
 
@@ -103,7 +103,7 @@ def update_todo(
     service: TodoServiceDep,
     user: CurrentUserDep,
 ) -> TodoResponse:
-    todo = service.rename(todo_id, body.name)
+    todo = service.rename(todo_id, body.name, user.id)
     return TodoResponse.from_todo(todo)
 
 
@@ -114,7 +114,7 @@ def set_todo_done(
     service: TodoServiceDep,
     user: CurrentUserDep,
 ) -> TodoResponse:
-    todo = service.set_done(todo_id, body.done)
+    todo = service.set_done(todo_id, body.done, user.id)
     return TodoResponse.from_todo(todo)
 
 
@@ -122,10 +122,10 @@ def set_todo_done(
 def move_todo(
     todo_id: UUID, body: MoveTodoRequest, service: TodoServiceDep, user: CurrentUserDep
 ) -> TodoResponse:
-    todo = service.move(todo_id, body.position)
+    todo = service.move(todo_id, body.position, user.id)
     return TodoResponse.from_todo(todo)
 
 
 @router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_todo(todo_id: UUID, service: TodoServiceDep, user: CurrentUserDep) -> None:
-    service.delete(todo_id)
+    service.delete(todo_id, user.id)

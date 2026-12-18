@@ -27,16 +27,19 @@ def render_item(kind: str, item: Any, _: object) -> str | Literal[False]:
 # Rebuilding a table deletes the old one for a moment. With foreign keys on, that could
 # fail, or delete the rows in other tables that refer to it.
 engine = connect(enforce_foreign_keys=False)
-with engine.connect() as connection:
-    context.configure(
-        connection=connection,
-        target_metadata=SQLModel.metadata,
-        render_item=render_item,
-        # SQLite can't change most columns in place, so Alembic rebuilds the table.
-        render_as_batch=True,
-        # Undo the whole migration if any step of it fails.
-        transactional_ddl=True,
-    )
-    with context.begin_transaction():
-        context.run_migrations()
-engine.dispose()
+try:
+    with engine.connect() as connection:
+        context.configure(
+            connection=connection,
+            target_metadata=SQLModel.metadata,
+            render_item=render_item,
+            # SQLite can't change most columns in place, so Alembic rebuilds the table.
+            render_as_batch=True,
+            # Undo the whole migration if any step of it fails.
+            transactional_ddl=True,
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+finally:
+    # Close the database even when a migration fails.
+    engine.dispose()

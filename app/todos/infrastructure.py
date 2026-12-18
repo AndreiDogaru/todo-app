@@ -15,6 +15,8 @@ class TodoRow(SQLModel, table=True):
 
     # Text, because SQLModel would store a UUID without its dashes in SQLite.
     id: str = Field(primary_key=True)
+    # Indexed, because every list of todos is for one owner.
+    owner_id: str = Field(foreign_key="users.id", index=True)
     name: str
     position: int
     done: bool
@@ -23,6 +25,7 @@ class TodoRow(SQLModel, table=True):
     def to_todo(self) -> TodoItem:
         return TodoItem(
             id=UUID(self.id),
+            owner_id=UUID(self.owner_id),
             name=self.name,
             position=self.position,
             done=self.done,
@@ -39,6 +42,7 @@ class SqlTodoRepository:
         self._session.add(
             TodoRow(
                 id=str(todo.id),
+                owner_id=str(todo.owner_id),
                 name=todo.name,
                 position=todo.position,
                 done=todo.done,
@@ -59,8 +63,16 @@ class SqlTodoRepository:
     def delete(self, todo: TodoItem) -> None:
         self._session.delete(self._session.get_one(TodoRow, str(todo.id)))
 
-    def list_all(self, done: bool | None = None) -> list[TodoItem]:
-        query = select(TodoRow).order_by(col(TodoRow.position))
+    def list_all(
+        self,
+        owner_id: UUID,
+        done: bool | None = None,
+    ) -> list[TodoItem]:
+        query = (
+            select(TodoRow)
+            .order_by(col(TodoRow.position))
+            .where(TodoRow.owner_id == str(owner_id))
+        )
         if done is not None:
             query = query.where(TodoRow.done == done)
         return [row.to_todo() for row in self._session.exec(query)]
