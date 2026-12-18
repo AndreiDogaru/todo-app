@@ -9,6 +9,7 @@ import {
   moveTodo,
   renameTodo,
   setTodoDone,
+  setTodoDueDate,
   type Filter,
   type Todo,
 } from './api'
@@ -19,6 +20,8 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'open', label: 'Open' },
   { value: 'done', label: 'Done' },
+  { value: 'overdue', label: 'Overdue' },
+  { value: 'today', label: 'Due today' },
 ]
 
 export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
@@ -26,6 +29,7 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [todos, setTodos] = useState<Todo[]>([])
   const [filter, setFilter] = useState<Filter>('all')
   const [newName, setNewName] = useState('')
+  const [newDueDate, setNewDueDate] = useState('')
   const [error, setError] = useState<string | null>(null)
   // Bumped after every change, so the list is read again from the API.
   const [version, setVersion] = useState(0)
@@ -62,7 +66,10 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (await change(() => createTodo(newName))) setNewName('')
+    if (await change(() => createTodo(newName, newDueDate || null))) {
+      setNewName('')
+      setNewDueDate('')
+    }
   }
 
   async function handleLogOut() {
@@ -90,6 +97,13 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
           placeholder="What needs doing?"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
+        />
+        <input
+          type="date"
+          aria-label="Due date"
+          className="date"
+          value={newDueDate}
+          onChange={(e) => setNewDueDate(e.target.value)}
         />
         <button type="submit">Add</button>
       </form>
@@ -121,6 +135,7 @@ export function TodoPage({ onLoggedOut }: { onLoggedOut: () => void }) {
               isLast={filter === 'all' && index === todos.length - 1}
               onToggle={() => change(() => setTodoDone(todo.id, !todo.done))}
               onRename={(name) => change(() => renameTodo(todo.id, name))}
+              onSetDueDate={(dueDate) => change(() => setTodoDueDate(todo.id, dueDate))}
               onMove={(position) => change(() => moveTodo(todo.id, position))}
               onDelete={() => change(() => deleteTodo(todo.id))}
             />

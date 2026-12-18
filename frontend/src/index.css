@@ -174,3 +174,18 @@ header strong {
 .todo form input {
   flex-basis: 8rem;
 }
+
+/* Dates keep their natural width instead of stretching like the name field. */
+input.date {
+  flex: 0 0 auto;
+}
+
+input.date.overdue {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* The name fields need room to type in, so the row wraps before they get squeezed. */
+form.row > input:not(.date) {
+  flex-basis: 12rem;
+}

@@ -16,10 +16,21 @@ export type Todo = {
   name: string
   done: boolean
   position: number
+  // A day such as "2026-12-24", or null when there is none.
+  due_date: string | null
   created_at: string
 }
 
-export type Filter = 'all' | 'open' | 'done'
+export type Filter = 'all' | 'open' | 'done' | 'overdue' | 'today'
+
+/** Today's date where the browser is, as "2026-12-24". The API doesn't know the time zone. */
+export function today(): string {
+  const now = new Date()
+  // Not toISOString(), which gives the date in UTC and can be a day off.
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
 
 type ErrorBody = {
   detail?: string | { msg: string }[]
@@ -171,13 +182,26 @@ export function getMe(): Promise<User> {
 
 // Todos
 
-export function listTodos(filter: Filter): Promise<Todo[]> {
-  const query = filter === 'all' ? '' : `?done=${filter === 'done'}`
-  return request('GET', `/todos${query}`)
+const FILTER_QUERIES: Record<Filter, () => Record<string, string>> = {
+  all: () => ({}),
+  open: () => ({ done: 'false' }),
+  done: () => ({ done: 'true' }),
+  // Overdue means due before today and not done yet.
+  overdue: () => ({ done: 'false', due_before: today() }),
+  today: () => ({ due_on: today() }),
 }
 
-export function createTodo(name: string): Promise<{ id: string }> {
-  return request('POST', '/todos', { name })
+export function listTodos(filter: Filter): Promise<Todo[]> {
+  const query = new URLSearchParams(FILTER_QUERIES[filter]()).toString()
+  return request('GET', query ? `/todos?${query}` : '/todos')
+}
+
+export function createTodo(name: string, dueDate: string | null): Promise<{ id: string }> {
+  return request('POST', '/todos', dueDate ? { name, due_date: dueDate } : { name })
+}
+
+export function setTodoDueDate(id: string, dueDate: string | null): Promise<Todo> {
+  return request('PUT', `/todos/${id}/due-date`, { due_date: dueDate })
 }
 
 export function renameTodo(id: string, name: string): Promise<Todo> {

@@ -14,6 +14,7 @@ TODO = "/todos/00000000-0000-4000-8000-000000000000"
         ("PUT", TODO, {"name": "Learn FastAPI"}),
         ("PUT", f"{TODO}/done", {"done": True}),
         ("PUT", f"{TODO}/position", {"position": 1}),
+        ("PUT", f"{TODO}/due-date", {"due_date": "2026-12-24"}),
         ("DELETE", TODO, None),
     ],
 )
@@ -37,4 +38,4 @@ def test_every_todo_route_is_in_the_list_above(client: TestClient) -> None:
         for method in methods
     }
 
-    assert len(routes) == 7
+    assert len(routes) == 8

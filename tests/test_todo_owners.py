@@ -33,6 +33,7 @@ def test_each_person_sees_only_their_own_todos(
         ("PUT", "", {"name": "Changed"}),
         ("PUT", "/done", {"done": True}),
         ("PUT", "/position", {"position": 1}),
+        ("PUT", "/due-date", {"due_date": "2026-12-24"}),
         ("DELETE", "", None),
     ],
 )

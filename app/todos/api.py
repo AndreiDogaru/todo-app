@@ -1,6 +1,6 @@
 """API layer: translates between HTTP and the application layer."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Self
 from uuid import UUID
 
@@ -36,6 +36,7 @@ type TodoName = Annotated[str, StringConstraints(strip_whitespace=True, min_leng
 
 class CreateTodoRequest(BaseModel):
     name: TodoName
+    due_date: date | None = None
 
 
 class CreateTodoResponse(BaseModel):
@@ -54,11 +55,16 @@ class MoveTodoRequest(BaseModel):
     position: int
 
 
+class SetTodoDueDateRequest(BaseModel):
+    due_date: date | None
+
+
 class TodoResponse(BaseModel):
     id: UUID
     name: str
     done: bool
     position: int
+    due_date: date | None
     created_at: datetime
 
     @classmethod
@@ -68,6 +74,7 @@ class TodoResponse(BaseModel):
             name=todo.name,
             done=todo.done,
             position=todo.position,
+            due_date=todo.due_date,
             created_at=todo.created_at,
         )
 
@@ -76,15 +83,21 @@ class TodoResponse(BaseModel):
 def create_todo(
     body: CreateTodoRequest, service: TodoServiceDep, user: CurrentUserDep
 ) -> CreateTodoResponse:
-    todo_id = service.create(body.name, user.id)
+    todo_id = service.create(body.name, user.id, body.due_date)
     return CreateTodoResponse(id=todo_id)
 
 
 @router.get("")
 def list_todos(
-    service: TodoServiceDep, user: CurrentUserDep, done: bool | None = None
+    service: TodoServiceDep,
+    user: CurrentUserDep,
+    done: bool | None = None,
+    due_before: date | None = None,
+    due_on: date | None = None,
 ) -> list[TodoResponse]:
-    todos = service.list_all(done=done, owner_id=user.id)
+    todos = service.list_all(
+        done=done, owner_id=user.id, due_before=due_before, due_on=due_on
+    )
     return [TodoResponse.from_todo(todo) for todo in todos]
 
 
@@ -123,6 +136,17 @@ def move_todo(
     todo_id: UUID, body: MoveTodoRequest, service: TodoServiceDep, user: CurrentUserDep
 ) -> TodoResponse:
     todo = service.move(todo_id, body.position, user.id)
+    return TodoResponse.from_todo(todo)
+
+
+@router.put("/{todo_id}/due-date")
+def set_todo_due_date(
+    todo_id: UUID,
+    body: SetTodoDueDateRequest,
+    service: TodoServiceDep,
+    user: CurrentUserDep,
+) -> TodoResponse:
+    todo = service.set_due_date(todo_id, body.due_date, user.id)
     return TodoResponse.from_todo(todo)
 
 
