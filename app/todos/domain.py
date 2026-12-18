@@ -12,6 +12,7 @@ class TodoItem:
     position: int
     done: bool = False
     id: UUID = field(default_factory=uuid4)
+    owner_id: UUID
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -62,6 +63,6 @@ class TodoRepository(Protocol):
         """Remove a todo that is already stored."""
         ...
 
-    def list_all(self, done: bool | None = None) -> list[TodoItem]:
+    def list_all(self, owner_id: UUID, done: bool | None = None) -> list[TodoItem]:
         """Return todos by position. None means both done and not done."""
         ...

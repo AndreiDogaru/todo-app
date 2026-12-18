@@ -18,7 +18,7 @@ app.include_router(auth_router)
 
 @app.exception_handler(TodoNotFoundError)
 def handle_todo_not_found(request: Request, error: TodoNotFoundError) -> JSONResponse:
-    """Turn a missing todo into a 404, whichever route it happened in."""
+    """Turn a missing todo, or one that belongs to someone else into a 404, whichever route it happened in."""
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND, content={"detail": "Todo not found"}
     )
